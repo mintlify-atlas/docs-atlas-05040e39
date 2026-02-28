@@ -1,0 +1,108 @@
+{
+  "projectType": "saas",
+  "projectName": "Cashify",
+  "projectDescription": "A sleek, open-source budget tracking app for managing personal finances, expenses, and accounts.",
+  "theme": "almond",
+  "primaryColor": "#10b981",
+  "lightColor": "#34d399",
+  "darkColor": "#059669",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/dashboard",
+              "features/transactions",
+              "features/accounts",
+              "features/categories"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment",
+              "configuration/authentication",
+              "configuration/localization"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/architecture",
+              "development/database-schema",
+              "development/extending"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/production",
+              "deployment/hosting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Controllers",
+            "pages": [
+              "api/dashboard-controller",
+              "api/transaction-controller",
+              "api/account-controller",
+              "api/category-controller"
+            ]
+          },
+          {
+            "group": "Models",
+            "pages": [
+              "api/models/user",
+              "api/models/transaction",
+              "api/models/account",
+              "api/models/category"
+            ]
+          },
+          {
+            "group": "Routes",
+            "pages": [
+              "api/routes/web",
+              "api/routes/auth"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Interactive dashboard with financial charts and summaries",
+    "Transaction management with infinite scrolling (HTMX)",
+    "Multi-account support with fund transfers",
+    "Customizable categories with icons and colors",
+    "Net worth tracking over time",
+    "Multi-language support (English/Bulgarian)",
+    "GitHub OAuth authentication",
+    "Responsive design with Alpine.js and Tailwind CSS"
+  ],
+  "publicApiSurface": [
+    "Dashboard (GET /dashboard)",
+    "Accounts CRUD (GET/POST/PATCH/DELETE /accounts)",
+    "Account Transfers (GET/PATCH /accounts/{account}/transfer)",
+    "Transactions CRUD (GET/POST/PATCH/DELETE /transactions)",
+    "Categories CRUD (GET/POST/PATCH/DELETE /categories)",
+    "Search Icons (POST /search/icons)",
+    "Search Categories (POST /search/categories/{type})",
+    "Profile Management (GET/PATCH/DELETE /profile)"
+  ]
+}
