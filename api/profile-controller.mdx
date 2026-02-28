@@ -1,0 +1,207 @@
+---
+title: ProfileController
+description: API reference for the Profile controller managing user profile operations
+icon: user-circle
+---
+
+The `ProfileController` handles user profile management, including viewing, updating, and deleting user accounts.
+
+## Class Overview
+
+```php
+namespace App\Http\Controllers;
+
+use App\Http\Requests\ProfileUpdateRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Redirect;
+use Illuminate\View\View;
+
+class ProfileController extends Controller
+```
+
+## Routes
+
+| Method | Route | Action | Middleware |
+|--------|-------|--------|------------|
+| GET | `/profile` | `edit` | auth, verified |
+| PATCH | `/profile` | `update` | auth, verified |
+| DELETE | `/profile` | `destroy` | auth, verified |
+
+## Methods
+
+### edit()
+
+Display the user's profile form.
+
+```php
+public function edit(Request $request): View
+```
+
+<ParamField path="request" type="Request" required>
+  The HTTP request instance
+</ParamField>
+
+**Returns**: `View` - The profile edit view
+
+**Response Data**:
+
+<ResponseField name="user" type="User">
+  The authenticated user object
+</ResponseField>
+
+<ResponseField name="isSocialiteUser" type="boolean">
+  Whether the user authenticated via OAuth (GitHub/Google)
+</ResponseField>
+
+**Example Implementation**:
+
+```php
+public function edit(Request $request): View
+{
+    $isSocialiteUser = Auth::user()->isSocialiteUser();
+
+    return view('profile.edit', [
+        'user' => $request->user(),
+        'isSocialiteUser' => $isSocialiteUser,
+    ]);
+}
+```
+
+<Note>
+  OAuth users (GitHub/Google) have restricted profile editing capabilities - they cannot change their password since authentication is managed by the provider.
+</Note>
+
+### update()
+
+Update the user's profile information.
+
+```php
+public function update(ProfileUpdateRequest $request): RedirectResponse
+```
+
+<ParamField path="request" type="ProfileUpdateRequest" required>
+  Validated profile update request
+</ParamField>
+
+**Validation Rules** (from `ProfileUpdateRequest`):
+
+- `name` - string, max 255 characters
+- `email` - string, email format, unique (excluding current user)
+
+**Returns**: `RedirectResponse` - Redirects back to profile edit page
+
+**Response**:
+- Redirects to `profile.edit` route
+- Flash message: `status` = `"profile-updated"`
+
+**Example Implementation**:
+
+```php
+public function update(ProfileUpdateRequest $request): RedirectResponse
+{
+    $request->user()->fill($request->validated());
+
+    if ($request->user()->isDirty('email')) {
+        $request->user()->email_verified_at = null;
+    }
+
+    $request->user()->save();
+
+    return Redirect::route('profile.edit')->with('status', 'profile-updated');
+}
+```
+
+<Warning>
+  Changing the email address resets `email_verified_at` to `null`, requiring the user to verify their new email address.
+</Warning>
+
+### destroy()
+
+Delete the user's account.
+
+```php
+public function destroy(Request $request): RedirectResponse
+```
+
+<ParamField path="request" type="Request" required>
+  The HTTP request with password confirmation
+</ParamField>
+
+**Validation Rules**:
+
+<ParamField path="password" type="string" required>
+  Current password for confirmation (validated with `current_password` rule)
+</ParamField>
+
+**Returns**: `RedirectResponse` - Redirects to home page
+
+**Actions Performed**:
+1. Validates current password
+2. Logs out the user
+3. Deletes the user record (cascade deletes accounts, categories, transactions)
+4. Invalidates the session
+5. Regenerates CSRF token
+6. Redirects to `/`
+
+**Example Implementation**:
+
+```php
+public function destroy(Request $request): RedirectResponse
+{
+    $request->validateWithBag('userDeletion', [
+        'password' => ['required', 'current_password'],
+    ]);
+
+    $user = $request->user();
+
+    Auth::logout();
+
+    $user->delete();
+
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return Redirect::to('/');
+}
+```
+
+<Warning>
+  Account deletion is permanent and will delete all associated data including accounts, transactions, categories, and net worth history.
+</Warning>
+
+## Example Usage
+
+### Updating Profile
+
+```php
+// PATCH /profile
+// Request Body:
+{
+    "name": "John Doe",
+    "email": "john.doe@example.com"
+}
+
+// Response: Redirect to /profile with flash message
+// Session: status => "profile-updated"
+```
+
+### Deleting Account
+
+```php
+// DELETE /profile
+// Request Body:
+{
+    "password": "current-password"
+}
+
+// Response: Redirect to / (home page)
+// User logged out and account deleted
+```
+
+## Related
+
+- [User Model](/api/models/user)
+- [Authentication](/configuration/authentication)
+- [Routes](/api/routes/web)

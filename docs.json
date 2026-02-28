@@ -74,7 +74,9 @@
               "api/dashboard-controller",
               "api/transaction-controller",
               "api/account-controller",
-              "api/category-controller"
+              "api/category-controller",
+              "api/profile-controller",
+              "api/search-controller"
             ]
           },
           {
@@ -83,7 +85,8 @@
               "api/models/user",
               "api/models/transaction",
               "api/models/account",
-              "api/models/category"
+              "api/models/category",
+              "api/models/networth"
             ]
           },
           {

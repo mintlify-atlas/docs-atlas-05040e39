@@ -1,0 +1,210 @@
+---
+title: NetWorth
+description: API reference for the NetWorth model tracking user net worth over time
+icon: chart-line-up
+---
+
+The `NetWorth` model stores historical snapshots of a user's net worth, enabling time-series charting on the dashboard.
+
+## Model Overview
+
+```php
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class NetWorth extends Model
+```
+
+## Properties
+
+<ResponseField name="id" type="integer">
+  Primary key - Auto-incrementing unique identifier
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  Foreign key to the users table
+</ResponseField>
+
+<ResponseField name="net_worth" type="decimal(15,2)">
+  Snapshot of the user's net worth at the time of creation. Calculated as sum of all account balances.
+</ResponseField>
+
+<ResponseField name="created_at" type="timestamp">
+  Timestamp when this snapshot was created
+</ResponseField>
+
+<ResponseField name="updated_at" type="timestamp">
+  Timestamp when this record was last updated
+</ResponseField>
+
+## Fillable Attributes
+
+```php
+protected $fillable = [
+    'user_id',
+    'net_worth',
+];
+```
+
+Both `user_id` and `net_worth` can be mass-assigned.
+
+## Relationships
+
+### user()
+
+Belongs to a User.
+
+```php
+public function user(): BelongsTo
+{
+    return $this->belongsTo(User::class);
+}
+```
+
+**Returns**: `BelongsTo<User>` - The user who owns this net worth snapshot
+
+**Usage**:
+
+```php
+$netWorth = NetWorth::find(1);
+$user = $netWorth->user; // Get the associated user
+```
+
+## Database Schema
+
+From migration `2024_06_14_110400_create_net_worths_table.php`:
+
+```php
+Schema::create('net_worths', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+    $table->decimal('net_worth', 15, 2);
+    $table->timestamps();
+});
+```
+
+**Indexes**:
+- Primary key on `id`
+- Foreign key on `user_id` with cascade delete
+
+**Cascade Behavior**:
+- Deleting a user automatically deletes all their net worth snapshots
+
+## Usage Examples
+
+### Creating a Net Worth Snapshot
+
+```php
+use App\Models\NetWorth;
+use Illuminate\Support\Facades\Auth;
+
+// Calculate current net worth from account balances
+$currentNetWorth = Auth::user()
+    ->accounts()
+    ->sum('balance');
+
+// Create snapshot
+NetWorth::create([
+    'user_id' => Auth::id(),
+    'net_worth' => $currentNetWorth,
+]);
+```
+
+### Retrieving Latest Net Worth
+
+```php
+$latestNetWorth = NetWorth::query()
+    ->where('user_id', Auth::id())
+    ->latest('created_at')
+    ->value('net_worth');
+
+// Returns: 15420.50 (decimal)
+```
+
+### Getting Historical Data for Charts
+
+```php
+// Get net worth snapshots for the last 30 days
+$historicalData = NetWorth::query()
+    ->where('user_id', Auth::id())
+    ->where('created_at', '>=', now()->subDays(30))
+    ->orderBy('created_at')
+    ->get(['created_at', 'net_worth']);
+
+// Format for chart
+$chartData = $historicalData->map(function ($snapshot) {
+    return [
+        'date' => $snapshot->created_at->format('Y-m-d'),
+        'value' => (float) $snapshot->net_worth,
+    ];
+});
+```
+
+### Net Worth Calculation Logic
+
+Net worth is calculated by summing all account balances:
+
+```php
+// In DashboardController or a scheduled task
+public function updateNetWorth()
+{
+    $totalBalance = Account::query()
+        ->where('user_id', Auth::id())
+        ->sum('balance');
+
+    NetWorth::create([
+        'user_id' => Auth::id(),
+        'net_worth' => $totalBalance,
+    ]);
+}
+```
+
+<Note>
+  Net worth includes both positive balances (assets) and negative balances (liabilities). A negative account balance reduces the net worth.
+</Note>
+
+## Dashboard Integration
+
+The `DashboardController` uses net worth data for charting:
+
+```php
+// From DashboardController
+private function getLatestNetWorth($userId)
+{
+    return NetWorth::query()
+        ->where('user_id', $userId)
+        ->latest('created_at')
+        ->value('net_worth');
+}
+```
+
+This value is displayed on the dashboard summary card and used as the latest data point in the net worth chart.
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="When to create snapshots">
+    Create net worth snapshots periodically (e.g., daily via scheduled task) or after significant balance changes (large transactions, account transfers).
+  </Accordion>
+
+  <Accordion title="Data retention">
+    Consider implementing a retention policy to archive or delete very old snapshots to keep the table manageable. For example, keep daily snapshots for 1 year, then weekly snapshots indefinitely.
+  </Accordion>
+
+  <Accordion title="Performance">
+    For users with many snapshots, add an index on `(user_id, created_at)` for faster queries:
+    
+    ```php
+    $table->index(['user_id', 'created_at']);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- [User Model](/api/models/user)
+- [Account Model](/api/models/account)
+- [Dashboard Controller](/api/dashboard-controller)
+- [Dashboard Feature](/features/dashboard)
