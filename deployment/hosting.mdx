@@ -1,0 +1,439 @@
+---
+title: Hosting options
+description: Choose the right hosting solution for your Cashify deployment
+icon: server
+---
+
+Cashify can be deployed to various hosting platforms. This guide covers popular options, from managed Laravel hosting to traditional VPS setups.
+
+## Hosting requirements
+
+Cashify requires:
+
+<CardGroup cols={2}>
+  <Card title="PHP 8.2+" icon="php">
+    Modern PHP version with required extensions
+  </Card>
+  <Card title="MySQL/PostgreSQL" icon="database">
+    Relational database (SQLite for development only)
+  </Card>
+  <Card title="Composer" icon="box">
+    PHP dependency manager
+  </Card>
+  <Card title="Node.js" icon="node">
+    For building frontend assets
+  </Card>
+</CardGroup>
+
+### PHP extensions required
+
+```bash
+# Required PHP extensions
+php-cli
+php-mysql (or php-pgsql for PostgreSQL)
+php-mbstring
+php-xml
+php-bcmath
+php-curl
+php-zip
+php-gd
+php-redis (recommended)
+```
+
+## Recommended hosting options
+
+### Laravel Forge (easiest)
+
+[Laravel Forge](https://forge.laravel.com) is the official Laravel server management platform.
+
+<Steps>
+  <Step title="Connect your server">
+    Connect Forge to your VPS provider (DigitalOcean, AWS, Linode, etc.)
+  </Step>
+
+  <Step title="Provision server">
+    Forge automatically installs PHP, Nginx, MySQL, Redis, and other dependencies.
+  </Step>
+
+  <Step title="Create site">
+    Add a new site pointing to your Cashify repository:
+    - Repository: `yyordan0v/cashify`
+    - Branch: `main`
+    - Root directory: `/public`
+  </Step>
+
+  <Step title="Configure environment">
+    Set environment variables in Forge's UI or upload your `.env` file.
+  </Step>
+
+  <Step title="Enable quick deploy">
+    Enable automatic deployments on git push.
+  </Step>
+</Steps>
+
+<Tip>
+  Forge handles SSL certificates, scheduled tasks, queue workers, and deployments automatically.
+</Tip>
+
+**Pricing**: $12/month + server costs
+
+### Laravel Vapor (serverless)
+
+[Laravel Vapor](https://vapor.laravel.com) is a serverless deployment platform for Laravel on AWS.
+
+**Benefits**:
+- Auto-scaling based on traffic
+- Pay only for what you use
+- Managed databases and caches
+- Global CDN included
+
+**Setup**:
+
+```bash
+composer require laravel/vapor-cli --dev
+php vendor/bin/vapor init
+```
+
+Configure `vapor.yml`:
+
+```yaml vapor.yml
+id: 1
+name: cashify
+environments:
+  production:
+    memory: 1024
+    database: cashify-db
+    cache: cashify-cache
+    domain: cashify.yourdomain.com
+    build:
+      - 'composer install --no-dev --optimize-autoloader'
+      - 'npm ci && npm run build'
+      - 'php artisan migrate --force'
+```
+
+Deploy:
+
+```bash
+php vendor/bin/vapor deploy production
+```
+
+**Pricing**: $39/month + AWS usage costs
+
+### DigitalOcean App Platform
+
+[DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform) offers managed application hosting.
+
+<Steps>
+  <Step title="Create app">
+    Connect your GitHub repository and select the `cashify` repo.
+  </Step>
+
+  <Step title="Configure build">
+    Build command:
+    ```bash
+    composer install --no-dev --optimize-autoloader && npm ci && npm run build
+    ```
+    
+    Run command:
+    ```bash
+    php artisan serve --host=0.0.0.0 --port=$PORT
+    ```
+  </Step>
+
+  <Step title="Add database">
+    Add a managed MySQL database component.
+  </Step>
+
+  <Step title="Set environment variables">
+    Configure all required `.env` variables in the App Platform UI.
+  </Step>
+
+  <Step title="Deploy">
+    App Platform automatically builds and deploys on git push.
+  </Step>
+</Steps>
+
+<Warning>
+  App Platform requires some configuration changes. You may need to modify `bootstrap/app.php` to handle the PORT environment variable.
+</Warning>
+
+**Pricing**: From $5/month + database costs
+
+### Traditional VPS (most control)
+
+Deploy to any VPS provider (DigitalOcean, Linode, Vultr, AWS EC2, etc.)
+
+#### Ubuntu 22.04 setup
+
+<Steps>
+  <Step title="Update system">
+    ```bash
+    sudo apt update && sudo apt upgrade -y
+    ```
+  </Step>
+
+  <Step title="Install PHP 8.2">
+    ```bash
+    sudo apt install -y software-properties-common
+    sudo add-apt-repository ppa:ondrej/php
+    sudo apt update
+    sudo apt install -y php8.2 php8.2-cli php8.2-fpm php8.2-mysql \
+      php8.2-mbstring php8.2-xml php8.2-bcmath php8.2-curl \
+      php8.2-zip php8.2-gd php8.2-redis
+    ```
+  </Step>
+
+  <Step title="Install Composer">
+    ```bash
+    curl -sS https://getcomposer.org/installer | php
+    sudo mv composer.phar /usr/local/bin/composer
+    ```
+  </Step>
+
+  <Step title="Install MySQL">
+    ```bash
+    sudo apt install -y mysql-server
+    sudo mysql_secure_installation
+    ```
+    
+    Create database:
+    ```sql
+    mysql -u root -p
+    CREATE DATABASE cashify_production;
+    CREATE USER 'cashify'@'localhost' IDENTIFIED BY 'your_password';
+    GRANT ALL PRIVILEGES ON cashify_production.* TO 'cashify'@'localhost';
+    FLUSH PRIVILEGES;
+    EXIT;
+    ```
+  </Step>
+
+  <Step title="Install Nginx">
+    ```bash
+    sudo apt install -y nginx
+    ```
+    
+    Configure site:
+    ```nginx /etc/nginx/sites-available/cashify
+    server {
+        listen 80;
+        server_name your-domain.com;
+        root /var/www/cashify/public;
+
+        add_header X-Frame-Options "SAMEORIGIN";
+        add_header X-Content-Type-Options "nosniff";
+
+        index index.php;
+
+        charset utf-8;
+
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
+
+        location = /favicon.ico { access_log off; log_not_found off; }
+        location = /robots.txt  { access_log off; log_not_found off; }
+
+        error_page 404 /index.php;
+
+        location ~ \.php$ {
+            fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
+            fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+            include fastcgi_params;
+        }
+
+        location ~ /\.(?!well-known).* {
+            deny all;
+        }
+    }
+    ```
+    
+    Enable site:
+    ```bash
+    sudo ln -s /etc/nginx/sites-available/cashify /etc/nginx/sites-enabled/
+    sudo nginx -t
+    sudo systemctl restart nginx
+    ```
+  </Step>
+
+  <Step title="Install Node.js">
+    ```bash
+    curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+    sudo apt install -y nodejs
+    ```
+  </Step>
+
+  <Step title="Install Redis (optional)">
+    ```bash
+    sudo apt install -y redis-server
+    sudo systemctl enable redis-server
+    sudo systemctl start redis-server
+    ```
+  </Step>
+
+  <Step title="Deploy application">
+    ```bash
+    cd /var/www
+    sudo git clone https://github.com/yyordan0v/cashify.git
+    cd cashify
+    sudo chown -R www-data:www-data /var/www/cashify
+    sudo -u www-data composer install --no-dev --optimize-autoloader
+    sudo -u www-data cp .env.example .env
+    sudo -u www-data nano .env  # Configure environment
+    sudo -u www-data php artisan key:generate
+    sudo -u www-data php artisan migrate --force
+    sudo -u www-data npm install --production
+    sudo -u www-data npm run build
+    sudo -u www-data php artisan config:cache
+    sudo -u www-data php artisan route:cache
+    sudo -u www-data php artisan view:cache
+    ```
+  </Step>
+
+  <Step title="Install SSL certificate">
+    ```bash
+    sudo apt install -y certbot python3-certbot-nginx
+    sudo certbot --nginx -d your-domain.com
+    ```
+  </Step>
+</Steps>
+
+**Pricing**: From $5-10/month for basic VPS
+
+### Shared hosting
+
+Cashify can run on shared hosting with PHP 8.2+ support, but with limitations.
+
+#### Requirements
+- PHP 8.2+ with required extensions
+- SSH access (recommended)
+- Database access
+- Composer support
+
+#### Setup on shared hosting
+
+<Steps>
+  <Step title="Upload files">
+    Upload all files except `.git` directory via FTP/SFTP.
+  </Step>
+
+  <Step title="Point domain to public directory">
+    Configure your domain to point to the `public` directory (not the root).
+  </Step>
+
+  <Step title="Install dependencies">
+    If SSH is available:
+    ```bash
+    composer install --no-dev --optimize-autoloader
+    npm run build
+    ```
+    
+    If no SSH, use a deployment tool or install locally and upload the `vendor` and `public/build` directories.
+  </Step>
+
+  <Step title="Configure .env">
+    Create `.env` file with shared hosting database credentials.
+  </Step>
+
+  <Step title="Run migrations">
+    ```bash
+    php artisan migrate --force
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  Shared hosting may not support all features (Redis, queue workers, scheduled tasks). Performance will be limited.
+</Warning>
+
+**Pricing**: From $3-15/month
+
+### Docker deployment
+
+Deploy using Docker and Docker Compose.
+
+#### Using Laravel Sail
+
+Cashify includes Laravel Sail for Docker-based development:
+
+```yaml docker-compose.yml
+services:
+  laravel:
+    build:
+      context: .
+      dockerfile: ./vendor/laravel/sail/runtimes/8.3/Dockerfile
+    ports:
+      - '80:80'
+    environment:
+      APP_ENV: production
+      APP_DEBUG: false
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - mysql
+      - redis
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: cashify
+      MYSQL_USER: cashify
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: secret
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:alpine
+    volumes:
+      - redis-data:/data
+
+volumes:
+  mysql-data:
+  redis-data:
+```
+
+Deploy:
+
+```bash
+docker-compose up -d
+docker-compose exec laravel php artisan migrate --force
+```
+
+## Comparison table
+
+| Hosting Option | Ease of Use | Control | Scalability | Price Range |
+|---------------|-------------|---------|-------------|-------------|
+| **Laravel Forge** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | $$$ |
+| **Laravel Vapor** | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | $$$$ |
+| **DO App Platform** | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ | $$ |
+| **VPS** | ⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | $ |
+| **Shared Hosting** | ⭐⭐⭐ | ⭐ | ⭐ | $ |
+| **Docker** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | $ |
+
+## Choosing the right option
+
+<CardGroup cols={2}>
+  <Card title="Best for beginners" icon="graduation-cap">
+    **Laravel Forge** - Handles everything automatically while giving you control.
+  </Card>
+  <Card title="Best for scaling" icon="chart-line">
+    **Laravel Vapor** - Serverless architecture scales automatically with traffic.
+  </Card>
+  <Card title="Best for budget" icon="dollar-sign">
+    **VPS with manual setup** - Most cost-effective for small to medium traffic.
+  </Card>
+  <Card title="Best for control" icon="sliders">
+    **VPS or Docker** - Full control over the entire stack.
+  </Card>
+</CardGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Production deployment" icon="rocket" href="/deployment/production">
+    Learn about production optimization and security
+  </Card>
+  <Card title="Environment configuration" icon="gear" href="/configuration/environment">
+    Configure environment variables
+  </Card>
+</CardGroup>

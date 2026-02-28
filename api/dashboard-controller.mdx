@@ -1,0 +1,180 @@
+---
+title: 'DashboardController'
+description: 'Displays the main dashboard with financial overview, charts, and recent transactions'
+---
+
+## Overview
+
+The `DashboardController` is an invokable controller that generates the main dashboard view for authenticated users. It aggregates financial data including accounts, net worth, transaction summaries, and chart data for visualization.
+
+**Namespace:** `App\Http\Controllers`
+
+**Extends:** `Controller`
+
+## Routes
+
+| Method | URI | Name | Middleware |
+|--------|-----|------|------------|
+| GET | `/dashboard` | `dashboard` | `auth`, `verified` |
+
+## Methods
+
+### __invoke()
+
+The main invokable method that handles dashboard requests and returns the dashboard view with aggregated financial data.
+
+```php
+public function __invoke(NetworthChart $networthChart, SpendingChart $spendingChart)
+```
+
+<ParamField path="networthChart" type="NetworthChart" required>
+  Chart service for generating net worth data visualization
+</ParamField>
+
+<ParamField path="spendingChart" type="SpendingChart" required>
+  Chart service for generating spending data visualization
+</ParamField>
+
+#### Returns
+
+Returns an Illuminate view with the following data:
+
+- `groupedTransactions` - Recent transactions grouped by date (last 5)
+- `groupedExpenses` - Recent expense transactions grouped by date (last 5)
+- `groupedIncomes` - Recent income transactions grouped by date (last 5)
+- `accounts` - All user accounts with their transactions
+- `netWorth` - Latest net worth value
+- `dateRanges` - Date ranges for the net worth chart
+- `networthChartData` - Net worth data points for charting
+- `spendingChartData` - Spending amounts rounded to 2 decimals
+- `spendingChartLabels` - Labels for the spending chart
+- `totalExpenses` - Sum of all expense transactions
+- `totalIncomes` - Sum of all income transactions
+
+#### Example Request
+
+```bash
+curl -X GET https://your-app.com/dashboard \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+#### Example Response
+
+```json
+{
+  "view": "dashboard",
+  "data": {
+    "accounts": [
+      {
+        "id": 1,
+        "name": "Checking Account",
+        "balance": 5000.00,
+        "color": "blue"
+      }
+    ],
+    "netWorth": 15000.00,
+    "totalExpenses": 3500.00,
+    "totalIncomes": 8500.00,
+    "networthChartData": [10000, 12000, 13000, 15000],
+    "dateRanges": ["Jan", "Feb", "Mar", "Apr"]
+  }
+}
+```
+
+## Private Methods
+
+### getUserAccounts()
+
+Retrieves all accounts for a specific user with their associated transactions.
+
+```php
+private function getUserAccounts($userId)
+```
+
+<ParamField path="userId" type="int" required>
+  The ID of the user
+</ParamField>
+
+**Returns:** Collection of Account models with transactions relationship loaded
+
+---
+
+### getLatestNetWorth()
+
+Fetches the most recent net worth value for a user.
+
+```php
+private function getLatestNetWorth($userId)
+```
+
+<ParamField path="userId" type="int" required>
+  The ID of the user
+</ParamField>
+
+**Returns:** Float value of the latest net worth or null
+
+---
+
+### getTransactionTotals()
+
+Calculates total expenses and incomes for a user by joining with categories.
+
+```php
+private function getTransactionTotals($userId)
+```
+
+<ParamField path="userId" type="int" required>
+  The ID of the user
+</ParamField>
+
+**Returns:** Object with `total_expenses` and `total_incomes` properties
+
+---
+
+### getGroupedTransactions()
+
+Fetches and groups the 5 most recent transactions by type (all, expenses, incomes).
+
+```php
+private function getGroupedTransactions($userId): array
+```
+
+<ParamField path="userId" type="int" required>
+  The ID of the user
+</ParamField>
+
+**Returns:** Array containing `[groupedTransactions, groupedExpenses, groupedIncomes]`
+
+---
+
+### fetchAndGroupTransactions()
+
+Fetches transactions optionally filtered by type and groups them by date.
+
+```php
+private function fetchAndGroupTransactions($userId, string $type = null): array
+```
+
+<ParamField path="userId" type="int" required>
+  The ID of the user
+</ParamField>
+
+<ParamField path="type" type="string">
+  Optional transaction type filter (`expense` or `income`)
+</ParamField>
+
+**Returns:** Array of transactions grouped by date
+
+## Dependencies
+
+- `App\Charts\NetworthChart` - Service for generating net worth chart data
+- `App\Charts\SpendingChart` - Service for generating spending chart data
+- `App\Models\Account` - Account model
+- `App\Models\NetWorth` - Net worth model
+- `App\Models\Transaction` - Transaction model
+- `Illuminate\Support\Facades\Auth` - Authentication facade
+
+## Authorization
+
+This controller requires the user to be authenticated and have a verified email address via the `auth` and `verified` middleware.

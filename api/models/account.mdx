@@ -1,0 +1,187 @@
+---
+title: 'Account'
+description: 'Account model for managing financial accounts in Cashify'
+---
+
+## Overview
+
+The Account model represents financial accounts (e.g., bank accounts, wallets, credit cards) in Cashify. Each account belongs to a user and tracks a balance with customizable color coding.
+
+## Properties
+
+<ResponseField name="id" type="integer" required>
+  Unique identifier for the account
+</ResponseField>
+
+<ResponseField name="user_id" type="integer" required>
+  Foreign key referencing the user who owns this account
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Name of the account (e.g., "Chase Checking", "Savings Account")
+</ResponseField>
+
+<ResponseField name="balance" type="decimal" required>
+  Current balance of the account with precision of 15 digits and 2 decimal places
+  
+  Default: `0.00`
+</ResponseField>
+
+<ResponseField name="color" type="string" required>
+  Color identifier for visual representation
+  
+  Default: `"gray"`
+</ResponseField>
+
+<ResponseField name="created_at" type="timestamp">
+  When the account was created
+</ResponseField>
+
+<ResponseField name="updated_at" type="timestamp">
+  When the account was last updated
+</ResponseField>
+
+## Fillable Attributes
+
+The following attributes can be mass-assigned:
+
+- `name`
+- `balance`
+- `color`
+
+## Relationships
+
+### user()
+
+Returns the user who owns this account.
+
+**Type:** BelongsTo
+
+**Returns:** `Illuminate\Database\Eloquent\Relations\BelongsTo`
+
+```php
+$account->user; // User model
+```
+
+### transactions()
+
+Returns all transactions associated with this account.
+
+**Type:** HasMany
+
+**Returns:** `Illuminate\Database\Eloquent\Relations\HasMany`
+
+```php
+$account->transactions; // Collection of Transaction models
+```
+
+## Color Methods
+
+The Account model uses the `HasColor` trait, which provides color management functionality.
+
+### getColorClassAttribute()
+
+Returns the full Tailwind CSS class for the account's color.
+
+**Returns:** `string`
+
+**Default shade:** `300`
+
+```php
+$account->color_class; // Returns: "bg-blue-300"
+```
+
+### setColorAttribute()
+
+Sets the color attribute for the account.
+
+**Parameters:** `string $color`
+
+```php
+$account->color = 'blue';
+```
+
+### getColorAttribute()
+
+Gets the color attribute value.
+
+**Returns:** `string`
+
+```php
+$color = $account->color; // "gray"
+```
+
+### getAvailableColors()
+
+Returns an array of all available colors.
+
+**Returns:** `array`
+
+**Static method**
+
+```php
+$colors = Account::getAvailableColors();
+// ['gray', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 
+//  'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 
+//  'fuchsia', 'pink', 'rose']
+```
+
+### getDefaultColor()
+
+Returns the default color value.
+
+**Returns:** `string`
+
+**Static method**
+
+```php
+$defaultColor = Account::getDefaultColor(); // "gray"
+```
+
+## Database Indexes
+
+The accounts table has the following indexes for optimized queries:
+
+- `name` - For searching accounts by name
+- `user_id, balance` - Composite index for user-balance queries
+
+## Cascade Deletion
+
+Accounts are automatically deleted when their associated user is deleted (cascade on delete).
+
+## Traits
+
+- `HasFactory` - Enables model factories for testing
+- `HasColor` - Provides color management functionality with Tailwind CSS integration
+
+## Example Usage
+
+```php
+use App\Models\Account;
+
+// Create a new account
+$account = Account::create([
+    'user_id' => 1,
+    'name' => 'Checking Account',
+    'balance' => 5000.00,
+    'color' => 'blue',
+]);
+
+// Access the account's color class
+$colorClass = $account->color_class; // "bg-blue-300"
+
+// Get all transactions for this account
+$transactions = $account->transactions;
+
+// Update account balance
+$account->update(['balance' => $account->balance + 100]);
+
+// Get available colors for UI
+$availableColors = Account::getAvailableColors();
+
+// Query accounts by user with minimum balance
+$accounts = Account::where('user_id', 1)
+    ->where('balance', '>=', 1000)
+    ->orderBy('balance', 'desc')
+    ->get();
+```

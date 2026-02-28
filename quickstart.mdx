@@ -1,80 +1,542 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart Guide
+description: Get up and running with Cashify in minutes - from account setup to your first transaction
 ---
 
-## Get started in three steps
+# Quickstart Guide
 
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This guide will walk you through the essential steps to start tracking your finances with Cashify. In just a few minutes, you'll create your first account, set up categories, and record your first transaction.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  This guide assumes you've already [installed Cashify](/installation) on your system.
 </Note>
+
+## Prerequisites
+
+Before you begin, ensure:
+- Cashify is installed and running at `http://localhost:8000`
+- You have created a user account or authenticated via GitHub
+- Your database migrations have been executed
+
+## Step 1: Access the Dashboard
+
+After logging in, you'll be redirected to the dashboard. This is your financial command center where you can see:
+
+- Net worth overview
+- Income and expense summaries
+- Recent transactions
+- All your accounts at a glance
+
+<Steps>
+  <Step title="Navigate to Dashboard">
+    Access the dashboard by visiting `http://localhost:8000/dashboard` after authentication
+  </Step>
+  <Step title="Explore the Interface">
+    Familiarize yourself with the layout:
+    - Account cards at the top
+    - Summary statistics (Net Worth, Income, Expense)
+    - Interactive charts for trends
+    - Recent transactions panel
+  </Step>
+</Steps>
+
+## Step 2: Create Your First Account
+
+Accounts represent your financial sources - checking accounts, savings, cash, or credit cards.
+
+<Steps>
+  <Step title="Navigate to Accounts">
+    From the dashboard, click the "+ Account" card or navigate to `/accounts/create`
+  </Step>
+  
+  <Step title="Fill in Account Details">
+    The account creation form requires:
+    
+    ```php
+    // Account attributes
+    'name' => 'Checking Account',     // Required: Account name
+    'balance' => 1500.00,              // Required: Starting balance
+    'color' => 'blue'                  // Required: Visual identifier
+    ```
+    
+    <CodeGroup>
+    ```blade.php Account Form
+    <form action="{{ route('accounts.store') }}" method="POST">
+        @csrf
+        
+        <!-- Account Name -->
+        <x-forms.label for="name" :value="__('Name')"/>
+        <x-forms.input id="name" name="name" type="text" />
+        
+        <!-- Starting Balance -->
+        <x-forms.label for="balance" :value="__('Starting at')"/>
+        <x-forms.input id="balance" name="balance" type="text" />
+        
+        <!-- Color Selection -->
+        <x-forms.radio.group type="color">
+            @foreach($availableColors as $color)
+                <x-forms.radio.color 
+                    name="color" 
+                    color="{{ $color }}" 
+                    id="{{ $color }}" />
+            @endforeach
+        </x-forms.radio.group>
+        
+        <x-buttons.form>Add Account</x-buttons.form>
+    </form>
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Choose a Color">
+    Select a color badge to help visually distinguish this account from others. Available colors include blue, green, red, purple, and more.
+  </Step>
+  
+  <Step title="Save the Account">
+    Click "Add Account" to create your account. You'll be redirected to the accounts index where you can see all your accounts.
+  </Step>
+</Steps>
+
+<Warning>
+  The starting balance should reflect your actual current balance. All future transactions will adjust this amount automatically.
+</Warning>
+
+## Step 3: Create Categories
+
+Categories help organize your transactions into meaningful groups like "Groceries", "Salary", "Transportation", etc.
+
+<Steps>
+  <Step title="Navigate to Categories">
+    Go to `/categories/create` or click "Categories" in the navigation menu and select "Create Category"
+  </Step>
+  
+  <Step title="Choose Category Type">
+    Decide if this is an **Income** or **Expense** category:
+    
+    ```php
+    // Category types
+    'type' => 'expense'  // For money going out
+    'type' => 'income'   // For money coming in
+    ```
+  </Step>
+  
+  <Step title="Configure the Category">
+    Set up your category with these attributes:
+    
+    <CodeGroup>
+    ```php Category Model
+    protected $fillable = [
+        'name',      // Category name (e.g., "Groceries")
+        'type',      // 'income' or 'expense'
+        'color',     // Visual color identifier
+        'icon',      // Material Design icon name
+    ];
+    ```
+    
+    ```blade.php Category Form
+    <!-- Category Name -->
+    <x-forms.input 
+        id="name" 
+        name="name" 
+        type="text" 
+        placeholder="e.g., Groceries" />
+    
+    <!-- Icon Selection (Material Design Icons) -->
+    <x-forms.radio.group type="icon">
+        <x-forms.radio.icon 
+            name="icon" 
+            value="shopping_cart" />
+        <x-forms.radio.icon 
+            name="icon" 
+            value="restaurant" />
+        <x-forms.radio.icon 
+            name="icon" 
+            value="home" />
+    </x-forms.radio.group>
+    
+    <!-- Color Selection -->
+    <x-forms.radio.group type="color">
+        @foreach($availableColors as $color)
+            <x-forms.radio.color 
+                name="color" 
+                color="{{ $color }}" />
+        @endforeach
+    </x-forms.radio.group>
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Select an Icon">
+    Choose a Material Design icon that represents your category. Cashify includes icon filtering with metadata tags for easy searching.
+  </Step>
+  
+  <Step title="Create Multiple Categories">
+    Create a few categories to get started:
+    
+    **Expense Categories:**
+    - Groceries (shopping_cart, green)
+    - Transportation (directions_car, blue)
+    - Entertainment (movie, purple)
+    - Utilities (bolt, yellow)
+    
+    **Income Categories:**
+    - Salary (payments, emerald)
+    - Freelance (work, blue)
+    - Investment (trending_up, green)
+  </Step>
+</Steps>
+
+<Note>
+  Categories are user-specific, so you can customize them to match your exact spending and income patterns.
+</Note>
+
+## Step 4: Record Your First Transaction
+
+Now you're ready to track your financial activity!
+
+<Steps>
+  <Step title="Navigate to Create Transaction">
+    Go to `/transactions/create` or click "Add Transaction" from the transactions page
+  </Step>
+  
+  <Step title="Choose Transaction Type">
+    Select whether this is an **Expense** or **Income** transaction. The form will show relevant categories based on your selection.
+    
+    ```blade.php
+    <x-tabs.button-group>
+        <x-tabs.button>
+            {{__('Expense')}}
+            <x-icon class="text-red-500">arrow_drop_down</x-icon>
+        </x-tabs.button>
+        <x-tabs.button>
+            {{__('Income')}}
+            <x-icon class="text-emerald-500">arrow_drop_up</x-icon>
+        </x-tabs.button>
+    </x-tabs.button-group>
+    ```
+  </Step>
+  
+  <Step title="Select a Category">
+    Choose the appropriate category for this transaction:
+    
+    - **For Expenses**: Select from your expense categories (e.g., Groceries, Transportation)
+    - **For Income**: Select from your income categories (e.g., Salary, Freelance)
+  </Step>
+  
+  <Step title="Select an Account">
+    Choose which account this transaction affects:
+    
+    ```blade.php
+    <x-forms.radio.group>
+        @foreach($accounts as $account)
+            <x-forms.radio.button 
+                name="account_id" 
+                :id="'account-'.$account->id"
+                :value="$account->id">
+                {{ $account->name }}
+            </x-forms.radio.button>
+        @endforeach
+    </x-forms.radio.group>
+    ```
+  </Step>
+  
+  <Step title="Fill in Transaction Details">
+    Complete the transaction form:
+    
+    <CodeGroup>
+    ```php Transaction Attributes
+    [
+        'title' => 'Weekly Grocery Shopping',     // Required
+        'amount' => 85.50,                        // Required
+        'details' => 'Produce, dairy, and meat',  // Optional
+        'created_at' => now(),                    // Optional (defaults to now)
+        'category_id' => $categoryId,             // Required
+        'account_id' => $accountId,               // Required
+    ]
+    ```
+    
+    ```blade.php Transaction Form Fields
+    <!-- Title -->
+    <x-forms.label for="title" :value="__('Title')"/>
+    <x-forms.input 
+        id="title" 
+        name="title" 
+        type="text" 
+        placeholder="e.g., Weekly Grocery Shopping" />
+    
+    <!-- Amount -->
+    <x-forms.label for="amount" :value="__('Amount')"/>
+    <x-forms.input 
+        id="amount" 
+        name="amount" 
+        type="text" 
+        placeholder="e.g., 85.50" />
+    
+    <!-- Details (Optional) -->
+    <x-forms.label for="details" :value="__('Details (optional)')"/>
+    <x-forms.textarea id="details" name="details" />
+    
+    <!-- Date (Optional) -->
+    <x-forms.label for="date_time" :value="__('Date (optional)')"/>
+    <x-forms.date-time />
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Submit the Transaction">
+    Click "Add Transaction" to save. The system will automatically:
+    
+    - Convert expense amounts to negative values
+    - Update your account balance
+    - Update your net worth
+    - Create a transaction record
+    
+    ```php
+    // Behind the scenes in TransactionController
+    public function store(TransactionRequest $request): RedirectResponse
+    {
+        $attributes = $request->validated();
+        $account = Account::findOrFail($attributes['account_id']);
+        $category = Category::findOrFail($attributes['category_id']);
+        
+        // Convert expenses to negative amounts
+        if ($category->type == 'expense') {
+            $attributes['amount'] = -abs($attributes['amount']);
+        }
+        
+        // Update account balance
+        $account->update([
+            'balance' => $account->balance + $attributes['amount'],
+        ]);
+        
+        // Create transaction
+        Auth::user()->transactions()->create($attributes);
+        
+        // Update net worth tracking
+        updateNetworth();
+        
+        return Redirect::route('transactions.index');
+    }
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  Always enter amounts as positive numbers. Cashify automatically converts expense amounts to negative values internally.
+</Warning>
+
+## Step 5: View Your Financial Overview
+
+Return to the dashboard to see your updated financial snapshot:
+
+<Steps>
+  <Step title="Check Updated Balances">
+    Your account balance should reflect the transaction you just created
+  </Step>
+  
+  <Step title="Review Charts">
+    - **Net Worth Chart**: Shows your financial trajectory over time
+    - **Spending by Category**: Visualizes where your money goes
+    
+    The charts use ApexCharts for interactive, responsive visualizations:
+    
+    ```javascript
+    // Net worth chart configuration
+    const networthChartOptions = {
+        series: [{
+            name: "Net Worth",
+            data: networthChartData  // Your financial data
+        }],
+        chart: {
+            type: 'area',
+            height: 350,
+            toolbar: { show: true }
+        },
+        xaxis: {
+            type: 'datetime',
+            tickAmount: 6
+        }
+    };
+    ```
+  </Step>
+  
+  <Step title="Browse Recent Transactions">
+    The dashboard shows your latest transactions grouped by date, with tabs for:
+    - All transactions
+    - Expenses only
+    - Income only
+  </Step>
+</Steps>
+
+## Next Steps
+
+Now that you've mastered the basics, explore more features:
+
+<CardGroup cols={2}>
+  <Card title="Transfer Between Accounts" icon="arrow-right-arrow-left">
+    Learn how to move funds between your accounts with automatic transaction logging
+    
+    Navigate to an account's detail page and click "Transfer" to move money between accounts.
+  </Card>
+  
+  <Card title="Filter & Search Transactions" icon="filter">
+    Use the transactions index page to:
+    - Filter by category
+    - Filter by amount range
+    - Search by title or details
+    - Sort by date or amount
+  </Card>
+  
+  <Card title="Edit Transactions" icon="pen-to-square">
+    Click any transaction to edit it. Cashify automatically:
+    - Adjusts account balances
+    - Handles account transfers
+    - Maintains accurate net worth
+  </Card>
+  
+  <Card title="Explore Analytics" icon="chart-pie">
+    The dashboard provides insights into:
+    - Spending trends over time
+    - Category-wise expense breakdown
+    - Income vs. expense patterns
+    - Net worth progression
+  </Card>
+</CardGroup>
+
+## Understanding the Data Model
+
+Cashify uses a simple but powerful data structure:
+
+```mermaid
+graph LR
+    A[User] --> B[Accounts]
+    A --> C[Categories]
+    A --> D[Transactions]
+    B --> D
+    C --> D
+```
+
+<AccordionGroup>
+  <Accordion title="User Model">
+    Each user has their own isolated financial data. Authentication is handled via Laravel Breeze with optional GitHub OAuth integration.
+  </Accordion>
+  
+  <Accordion title="Account Model">
+    ```php
+    class Account extends Model
+    {
+        protected $fillable = ['name', 'balance', 'color'];
+        
+        public function user(): BelongsTo
+        {
+            return $this->belongsTo(User::class);
+        }
+        
+        public function transactions(): HasMany
+        {
+            return $this->hasMany(Transaction::class);
+        }
+    }
+    ```
+    
+    Accounts track balances and are updated automatically with each transaction.
+  </Accordion>
+  
+  <Accordion title="Category Model">
+    ```php
+    class Category extends Model
+    {
+        protected $fillable = ['name', 'type', 'color', 'icon'];
+        
+        public function user(): BelongsTo
+        {
+            return $this->belongsTo(User::class);
+        }
+        
+        public function transactions(): HasMany
+        {
+            return $this->hasMany(Transaction::class);
+        }
+    }
+    ```
+    
+    Categories can be 'income', 'expense', or 'correction' types.
+  </Accordion>
+  
+  <Accordion title="Transaction Model">
+    ```php
+    class Transaction extends Model
+    {
+        protected $guarded = [];
+        
+        public function user(): BelongsTo
+        {
+            return $this->belongsTo(User::class);
+        }
+        
+        public function account(): BelongsTo
+        {
+            return $this->belongsTo(Account::class);
+        }
+        
+        public function category(): BelongsTo
+        {
+            return $this->belongsTo(Category::class);
+        }
+    }
+    ```
+    
+    Transactions tie everything together, linking users, accounts, and categories.
+  </Accordion>
+</AccordionGroup>
+
+## Tips for Success
+
+<Note>
+  **Be Consistent**: Record transactions regularly to maintain accurate financial records.
+</Note>
+
+<Note>
+  **Use Descriptive Titles**: Clear transaction titles make it easier to understand your spending patterns later.
+</Note>
+
+<Note>
+  **Leverage Categories**: Well-organized categories provide better insights into your financial habits.
+</Note>
+
+<Warning>
+  **Backup Your Data**: While Cashify uses SQLite for easy setup, remember to backup your database file regularly.
+</Warning>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Account balance seems incorrect">
+    If your account balance doesn't match your expectations:
+    1. Check all transactions for that account
+    2. Verify no duplicate transactions were created
+    3. Ensure expense amounts are showing as negative
+    4. Check for any transfer transactions
+  </Accordion>
+  
+  <Accordion title="Categories not showing in transaction form">
+    Make sure you've created categories of the appropriate type (income vs. expense). The form only shows categories matching the selected transaction type.
+  </Accordion>
+  
+  <Accordion title="Charts not displaying">
+    Ensure:
+    - JavaScript is enabled in your browser
+    - Assets have been compiled with `npm run dev` or `npm run build`
+    - You have at least some transaction data
+  </Accordion>
+</AccordionGroup>
+
+## Getting Help
+
+Need assistance? Here's how to get support:
+
+- **GitHub Issues**: [Report bugs or request features](https://github.com/yyordan0v/cashify/issues)
+- **Demo Video**: [Watch the full demo](https://youtu.be/8P-zu8VvGQo)
+- **Installation Guide**: [Review installation steps](/installation)
+
+Happy budgeting with Cashify!

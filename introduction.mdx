@@ -1,0 +1,227 @@
+---
+title: Introduction
+description: Welcome to Cashify - An open-source personal finance management application
+---
+
+# Welcome to Cashify
+
+Cashify is an open-source personal finance management application designed to help you track your budget, manage expenses, and gain insights into your financial habits. Built with modern web technologies, it offers a responsive and intuitive interface for all your financial tracking needs.
+
+<iframe
+  width="100%"
+  height="400"
+  src="https://www.youtube.com/embed/8P-zu8VvGQo"
+  title="Cashify Demo"
+  frameborder="0"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+  allowfullscreen
+></iframe>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Dashboard Overview" icon="chart-line" href="#dashboard">
+    Comprehensive financial overview with interactive charts and real-time balance tracking
+  </Card>
+  <Card title="Transaction Management" icon="receipt" href="#transactions">
+    Full CRUD capabilities with infinite scrolling powered by HTMX
+  </Card>
+  <Card title="Multi-Account Support" icon="wallet" href="#accounts">
+    Create and manage multiple financial accounts with seamless fund transfers
+  </Card>
+  <Card title="Custom Categories" icon="tags" href="#categories">
+    Organize transactions with customizable categories and visual icons
+  </Card>
+</CardGroup>
+
+## Dashboard
+
+The dashboard provides a comprehensive view of your financial health:
+
+- **Interactive Charts**: Visualize your net worth over time with ApexCharts
+- **Summary Cards**: Quick glance at income, expenses, and current balance
+- **Recent Transactions**: Organized in tabs for easy filtering (All/Expenses/Income)
+- **Account Overview**: All your accounts with current balances at a glance
+
+<Note>
+  The dashboard uses ApexCharts for beautiful, interactive data visualizations that help you understand your spending patterns.
+</Note>
+
+## Transactions
+
+Manage all your financial transactions with ease:
+
+```php
+// Transactions are stored with full relationships
+$transaction = Transaction::create([
+    'user_id' => auth()->id(),
+    'account_id' => $accountId,
+    'category_id' => $categoryId,
+    'title' => 'Grocery Shopping',
+    'amount' => -45.50,
+    'details' => 'Weekly groceries',
+    'created_at' => now(),
+]);
+```
+
+Features include:
+- **Infinite Scrolling**: Seamless browsing with HTMX-powered pagination
+- **Real-time Updates**: Edit transactions without page reloads
+- **Filtering & Sorting**: Find transactions quickly with advanced filters
+- **Detailed History**: Track every financial movement with timestamps
+
+## Accounts
+
+Cashify supports multiple account management:
+
+```php
+// Create accounts with custom colors
+$account = Account::create([
+    'user_id' => auth()->id(),
+    'name' => 'Checking Account',
+    'balance' => 1000.00,
+    'color' => 'blue',
+]);
+```
+
+- **Multiple Accounts**: Separate checking, savings, cash, and credit accounts
+- **Fund Transfers**: Move money between accounts with automatic transaction logging
+- **Color Coding**: Visual identification with customizable color badges
+- **Balance Tracking**: Real-time balance updates with every transaction
+
+## Categories
+
+Organize your finances with custom categories:
+
+```php
+// Categories can be income or expense types
+$category = Category::create([
+    'user_id' => auth()->id(),
+    'name' => 'Groceries',
+    'type' => 'expense',
+    'color' => 'green',
+    'icon' => 'shopping_cart',
+]);
+```
+
+Features:
+- **Custom Icons**: Choose from a wide selection of Material Design icons
+- **Color Organization**: Assign colors for quick visual recognition
+- **Type Classification**: Separate income and expense categories
+- **Metadata Filtering**: Advanced icon search with configurable tags
+
+## Technology Stack
+
+Cashify is built with a modern, efficient technology stack:
+
+<CardGroup cols={2}>
+  <Card title="Backend" icon="server">
+    **Laravel 11** - Robust PHP framework with Breeze authentication
+    
+    **SQLite** - Reliable, lightweight database storage
+    
+    **Laravel Socialite** - GitHub OAuth integration
+  </Card>
+  <Card title="Frontend" icon="palette">
+    **HTMX** - Dynamic content without heavy JavaScript
+    
+    **Alpine.js** - Lightweight reactive components
+    
+    **Tailwind CSS** - Utility-first styling framework
+  </Card>
+</CardGroup>
+
+### Key Dependencies
+
+<CodeGroup>
+```json composer.json
+{
+  "require": {
+    "php": "^8.2",
+    "laravel/framework": "^11.0",
+    "laravel/breeze": "^2.0",
+    "laravel/socialite": "^5.15",
+    "mauricius/laravel-htmx": "^0.6.0"
+  }
+}
+```
+
+```json package.json
+{
+  "dependencies": {
+    "apexcharts": "^3.49.1"
+  },
+  "devDependencies": {
+    "alpinejs": "^3.4.2",
+    "tailwindcss": "^3.1.0",
+    "@tailwindcss/forms": "^0.5.2"
+  }
+}
+```
+</CodeGroup>
+
+## Technical Highlights
+
+<AccordionGroup>
+  <Accordion title="Custom UI Components">
+    Cashify features custom-built UI components without relying on heavy component libraries. This ensures a lightweight, fast application with full control over the user experience.
+  </Accordion>
+  
+  <Accordion title="HTMX Integration">
+    Leveraging HTMX for infinite scrolling and dynamic content updates provides a modern SPA-like experience without the complexity of a JavaScript framework.
+  </Accordion>
+  
+  <Accordion title="Localization Support">
+    Full support for multiple languages (English and Bulgarian) with easy extensibility for additional locales.
+  </Accordion>
+  
+  <Accordion title="Responsive Design">
+    Mobile-first design approach ensures the application works seamlessly across all devices and screen sizes.
+  </Accordion>
+</AccordionGroup>
+
+## Additional Features
+
+- **GitHub Authentication**: Sign in securely with your GitHub account
+- **Full Localization**: Built-in support for English and Bulgarian
+- **Dark Mode Ready**: Tailwind CSS dark mode support
+- **Financial Statistics**: Detailed trends and spending analysis
+- **Data Visualization**: ApexCharts for beautiful, interactive graphs
+
+<Warning>
+  Cashify uses SQLite by default for easy setup. For production environments with multiple concurrent users, consider migrating to PostgreSQL or MySQL.
+</Warning>
+
+## Getting Started
+
+Ready to take control of your finances? Follow these steps:
+
+<Steps>
+  <Step title="Installation">
+    Set up Cashify locally by following the [installation guide](/installation)
+  </Step>
+  <Step title="Quickstart">
+    Learn the basics with our [quickstart tutorial](/quickstart)
+  </Step>
+  <Step title="Explore">
+    Start tracking your finances and gain insights into your spending habits
+  </Step>
+</Steps>
+
+## Open Source
+
+Cashify is open-source software licensed under the [MIT license](https://opensource.org/licenses/MIT). Contributions are welcome!
+
+<Card title="View on GitHub" icon="github" href="https://github.com/yyordan0v/cashify">
+  Check out the source code, report issues, or contribute to the project
+</Card>
+
+## Support
+
+Need help? Have questions?
+
+- **Issues**: [Open an issue on GitHub](https://github.com/yyordan0v/cashify/issues)
+- **Demo**: [Watch the demo video](https://youtu.be/8P-zu8VvGQo)
+- **Community**: Join discussions and share feedback
+
+Thank you for using Cashify!

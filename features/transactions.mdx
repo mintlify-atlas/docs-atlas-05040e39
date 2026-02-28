@@ -1,0 +1,382 @@
+---
+title: Transactions
+description: Track every financial activity with powerful filtering, sorting, and infinite scrolling capabilities
+icon: receipt
+---
+
+Transactions are the core of Cashify. Every income, expense, transfer, and correction is recorded as a transaction, giving you complete visibility into your financial activity.
+
+## Overview
+
+The transactions page provides a comprehensive list of all your financial activities with advanced filtering and search capabilities.
+
+<CardGroup cols={2}>
+  <Card title="CRUD Operations" icon="pen-to-square">
+    Create, read, update, and delete transactions with ease
+  </Card>
+  <Card title="Advanced Filtering" icon="filter">
+    Filter by category, amount range, date, and more
+  </Card>
+  <Card title="Infinite Scroll" icon="arrows-down-to-people">
+    Seamlessly load more transactions as you scroll
+  </Card>
+  <Card title="Grouped Display" icon="layer-group">
+    Transactions organized by date for easy scanning
+  </Card>
+</CardGroup>
+
+## Creating a Transaction
+
+<Steps>
+  <Step title="Navigate to Transaction Creation">
+    Click the **+ Add Transaction** button or navigate to `/transactions/create`
+  </Step>
+  
+  <Step title="Choose Transaction Type">
+    Select between **Expense** or **Income** using the tab buttons:
+    - **Expense** - Money going out (shown with red down arrow)
+    - **Income** - Money coming in (shown with green up arrow)
+  </Step>
+  
+  <Step title="Select a Category">
+    Choose from your custom categories. Each category displays:
+    - Category icon (customizable)
+    - Category name
+    - Color indicator
+    
+    <Note>
+      Categories are filtered by type - you'll only see expense categories when on the Expense tab, and income categories on the Income tab.
+    </Note>
+  </Step>
+  
+  <Step title="Choose an Account">
+    Select which account this transaction affects. All your active accounts are displayed as selectable buttons.
+  </Step>
+  
+  <Step title="Enter Transaction Details">
+    Fill in the required information:
+    
+    <AccordionGroup>
+      <Accordion title="Title (Required)">
+        A brief description of the transaction (e.g., "Grocery shopping", "Salary deposit")
+      </Accordion>
+      
+      <Accordion title="Amount (Required)">
+        The transaction amount. Enter as a positive number - the app automatically handles negative values for expenses.
+        
+        <Tip>
+          You only need to enter the numeric value. The system will automatically negate expenses and keep income positive.
+        </Tip>
+      </Accordion>
+      
+      <Accordion title="Details (Optional)">
+        Additional notes or description for the transaction. Useful for tracking specific information.
+      </Accordion>
+      
+      <Accordion title="Date (Optional)">
+        When the transaction occurred. Defaults to the current date/time if not specified.
+      </Accordion>
+    </AccordionGroup>
+  </Step>
+  
+  <Step title="Save the Transaction">
+    Click **Add Transaction** to save. The system will:
+    - Update the account balance automatically
+    - Recalculate your net worth
+    - Show a success notification
+    - Redirect you to the transactions list
+  </Step>
+</Steps>
+
+### What Happens Behind the Scenes
+
+When you create a transaction:
+
+```php
+// From app/Http/Controllers/TransactionController.php
+$account = Account::findOrFail($attributes['account_id']);
+$category = Category::findOrFail($attributes['category_id']);
+
+if ($category->type == 'expense') {
+    $attributes['amount'] = -abs($attributes['amount']);
+}
+
+$account->update([
+    'balance' => $account->balance + $attributes['amount'],
+]);
+
+Auth::user()->transactions()->create($attributes);
+updateNetworth();
+```
+
+<Info>
+  Account balances and net worth are updated in real-time. You'll see the changes immediately on your dashboard.
+</Info>
+
+## Viewing Transactions
+
+The transactions index page (`/transactions`) displays all your transactions with smart grouping and pagination.
+
+### Date Grouping
+
+Transactions are automatically grouped by date:
+- **Today** - Transactions from today
+- **Yesterday** - Transactions from yesterday  
+- **Specific dates** - Older transactions grouped by their date
+
+### Transaction Card Details
+
+Each transaction displays:
+
+<Tabs>
+  <Tab title="Visual Elements">
+    - **Category icon** - Visual representation of the category
+    - **Color indicator** - Category-specific color for quick identification
+    - **Type indicator** - Red down arrow for expenses, green up arrow for income
+  </Tab>
+  
+  <Tab title="Information">
+    - **Title** - Main description of the transaction
+    - **Details** - Additional notes (if provided)
+    - **Amount** - Transaction value in local currency format
+    - **Date/Time** - When the transaction was recorded
+  </Tab>
+</Tabs>
+
+## Editing Transactions
+
+Click any transaction to open the edit form.
+
+<Warning>
+  When editing a transaction, be aware that:
+  - Changing the amount will update the account balance
+  - Changing the account will transfer the transaction to that account and adjust both account balances
+  - The category type cannot be changed (you can't convert an expense to income)
+</Warning>
+
+### Account Changes
+
+If you move a transaction to a different account:
+
+```php
+if ($oldAccount->id != $newAccount->id) {
+    // Remove from old account
+    $oldAccount->update([
+        'balance' => $oldAccount->balance - $transaction->amount,
+    ]);
+    
+    // Add to new account
+    $newAccount->update([
+        'balance' => $newAccount->balance + $attributes['amount'],
+    ]);
+}
+```
+
+## Deleting Transactions
+
+When you delete a transaction:
+
+<Steps>
+  <Step title="Automatic Balance Correction">
+    A balance correction transaction is automatically created to reverse the effect of the deleted transaction.
+  </Step>
+  
+  <Step title="Account Balance Update">
+    The associated account balance is updated to reflect the deletion.
+  </Step>
+  
+  <Step title="Net Worth Recalculation">
+    Your net worth is automatically recalculated.
+  </Step>
+</Steps>
+
+```php
+// Deletion creates a correction transaction
+$correctionCategory = Auth::user()->categories()->where('type', 'correction')->get();
+
+Auth::user()->transactions()->create([
+    'category_id' => $correctionCategory->first()->id,
+    'account_id' => $transaction->account->id,
+    'title' => 'Balance Correction',
+    'amount' => -$transaction->amount,
+    'details' => __('Account: :account - Deleted :title transaction.', [
+        'account' => $transaction->account->name,
+        'title' => $transaction->title,
+    ]),
+]);
+```
+
+<Note>
+  Correction transactions ensure your account history remains accurate and auditable, even after deletions.
+</Note>
+
+## Advanced Filtering
+
+Click the filter icon to open the advanced filter panel.
+
+### Available Filters
+
+<Tabs>
+  <Tab title="Category Filter">
+    Select one or multiple categories to show only transactions from those categories.
+    
+    ```php
+    // TransactionFilter applies category filtering
+    if ($this->request->filled('categories')) {
+        $categoryIds = $this->request->input('categories');
+        $query->whereIn('category_id', $categoryIds);
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Type Filter">
+    Filter by transaction type:
+    - **Income** - Show only income transactions
+    - **Expense** - Show only expense transactions
+    - **Both** - Show all transactions (default)
+    
+    ```php
+    if ($this->request->filled('types')) {
+        $types = $this->request->get('types');
+        $query->whereHas('category', function ($q) use ($types) {
+            $q->whereIn('type', $types);
+        });
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Amount Range">
+    Set minimum and maximum amount boundaries:
+    - **Min Amount** - Show transactions greater than or equal to this value
+    - **Max Amount** - Show transactions less than or equal to this value
+    
+    <Tip>
+      The filter automatically detects the minimum and maximum transaction amounts in your database to provide helpful boundaries.
+    </Tip>
+  </Tab>
+  
+  <Tab title="Text Search">
+    Search by:
+    - **Title** - Find transactions by their title
+    - **Details** - Search through transaction details
+    
+    Both use SQL LIKE queries for partial matching:
+    
+    ```php
+    if ($this->request->filled('title')) {
+        $query->where('title', 'like', '%'.$this->request->title.'%');
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Date Range">
+    Select a date range to view transactions from a specific time period.
+    
+    ```php
+    if ($this->request->filled('date_range')) {
+        [$startDate, $endDate] = parseDateRange($this->request->input('date_range'));
+        $query->whereBetween('created_at', [$startDate, $endDate]);
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Filter Combinations
+
+All filters can be combined for powerful queries:
+
+<Steps>
+  <Step title="Apply Multiple Filters">
+    Set any combination of category, type, amount, text, and date filters
+  </Step>
+  
+  <Step title="View Results">
+    Results update automatically as you apply filters
+  </Step>
+  
+  <Step title="Clear Filters">
+    Remove individual filters or clear all to return to the full transaction list
+  </Step>
+</Steps>
+
+## Infinite Scrolling
+
+Transactions load dynamically as you scroll, providing a seamless browsing experience.
+
+### How It Works
+
+<Tabs>
+  <Tab title="User Experience">
+    - **10 transactions per page** load initially
+    - **Automatic loading** when you scroll near the bottom
+    - **Spinner indicator** shows when loading more results
+    - **No "Load More" button** needed - just keep scrolling
+  </Tab>
+  
+  <Tab title="Implementation">
+    Uses HTMX for smooth, no-refresh pagination:
+    
+    ```html
+    <div
+        hx-get="{{ $transactions->nextPageUrl() }}"
+        hx-target="#transactions"
+        hx-swap="beforeend"
+        hx-indicator="#spinner"
+        hx-trigger="revealed"
+        hx-select=".transactions-group">
+    </div>
+    ```
+    
+    - `hx-trigger="revealed"` - Triggers when element comes into view
+    - `hx-swap="beforeend"` - Appends new transactions to the list
+    - `hx-select` - Extracts only transaction groups from the response
+  </Tab>
+</Tabs>
+
+<Info>
+  Filters are preserved when loading more transactions - the `withQueryString()` method ensures all filter parameters are included in pagination URLs.
+</Info>
+
+## Sorting
+
+Transactions are always sorted by creation date in descending order (newest first):
+
+```php
+$query->orderBy('created_at', 'desc')->paginate(10);
+```
+
+This ensures you always see your most recent transactions at the top of the list.
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Descriptive Titles" icon="heading">
+    Make titles clear and searchable (e.g., "Whole Foods" instead of "Shopping")
+  </Card>
+  
+  <Card title="Add Details" icon="note-sticky">
+    Use the details field for additional context that might be useful later
+  </Card>
+  
+  <Card title="Choose the Right Category" icon="tag">
+    Proper categorization makes your spending charts more meaningful
+  </Card>
+  
+  <Card title="Set Accurate Dates" icon="calendar">
+    Use the date field to record when transactions actually occurred, not just when you entered them
+  </Card>
+</CardGroup>
+
+## Related Features
+
+<CardGroup cols={3}>
+  <Card title="Accounts" icon="building-columns" href="/features/accounts">
+    Manage the accounts your transactions belong to
+  </Card>
+  <Card title="Categories" icon="tags" href="/features/categories">
+    Customize transaction categories
+  </Card>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    View transaction summaries and charts
+  </Card>
+</CardGroup>

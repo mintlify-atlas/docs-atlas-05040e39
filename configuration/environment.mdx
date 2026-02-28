@@ -1,0 +1,485 @@
+---
+title: Environment Variables
+description: Complete guide to configuring Cashify using environment variables
+icon: 'gear'
+---
+
+## Overview
+
+Cashify uses environment variables to configure various aspects of the application. All configuration is managed through a `.env` file in the root directory of your Laravel installation.
+
+<Tip>
+Copy the `.env.example` file to `.env` and update the values according to your environment:
+
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+</Tip>
+
+## Core Application Settings
+
+<ParamField path="APP_NAME" type="string" default="Laravel">
+  The name of your application. This value is used when the framework needs to display the application name in notifications or UI elements.
+  
+  ```bash
+  APP_NAME=Cashify
+  ```
+</ParamField>
+
+<ParamField path="APP_ENV" type="string" default="production" required>
+  The environment your application is running in. Common values are `local`, `staging`, or `production`.
+  
+  ```bash
+  APP_ENV=local
+  ```
+</ParamField>
+
+<ParamField path="APP_KEY" type="string" required>
+  A 32-character encryption key used by Laravel's encryption services. Generate this using `php artisan key:generate`.
+  
+  <Warning>
+  Never commit your `APP_KEY` to version control. This key is used to encrypt sensitive data.
+  </Warning>
+</ParamField>
+
+<ParamField path="APP_DEBUG" type="boolean" default="false">
+  Enable detailed error messages with stack traces. Should be `false` in production.
+  
+  ```bash
+  APP_DEBUG=true  # Development only
+  ```
+</ParamField>
+
+<ParamField path="APP_TIMEZONE" type="string" default="UTC">
+  The default timezone for your application, used by PHP date and date-time functions.
+  
+  ```bash
+  APP_TIMEZONE=UTC
+  ```
+</ParamField>
+
+<ParamField path="APP_URL" type="string" default="http://localhost" required>
+  The URL of your application. Used by the console to generate URLs in Artisan commands.
+  
+  ```bash
+  APP_URL=https://cashify.space
+  ```
+</ParamField>
+
+## Localization Settings
+
+<ParamField path="APP_LOCALE" type="string" default="en">
+  The default locale for the application. Cashify supports `en` (English) and `bg` (Bulgarian).
+  
+  ```bash
+  APP_LOCALE=en
+  ```
+</ParamField>
+
+<ParamField path="APP_FALLBACK_LOCALE" type="string" default="en">
+  The fallback locale used when the current locale is not available.
+  
+  ```bash
+  APP_FALLBACK_LOCALE=en
+  ```
+</ParamField>
+
+<ParamField path="APP_FAKER_LOCALE" type="string" default="en_US">
+  The locale used by Faker for generating fake data in tests and seeders.
+</ParamField>
+
+## Security & Encryption
+
+<ParamField path="BCRYPT_ROUNDS" type="integer" default="12">
+  The number of hashing rounds for bcrypt password encryption. Higher values increase security but require more processing time.
+  
+  ```bash
+  BCRYPT_ROUNDS=12
+  ```
+</ParamField>
+
+## Database Configuration
+
+<ParamField path="DB_CONNECTION" type="string" default="sqlite" required>
+  The database driver to use. Cashify defaults to SQLite but supports MySQL, PostgreSQL, and more.
+  
+  ```bash
+  DB_CONNECTION=sqlite
+  ```
+</ParamField>
+
+### MySQL/MariaDB Configuration
+
+When using MySQL or MariaDB, uncomment and configure these variables:
+
+<ParamField path="DB_HOST" type="string" default="127.0.0.1">
+  The database server hostname.
+</ParamField>
+
+<ParamField path="DB_PORT" type="integer" default="3306">
+  The database server port.
+</ParamField>
+
+<ParamField path="DB_DATABASE" type="string" default="laravel">
+  The name of your database.
+</ParamField>
+
+<ParamField path="DB_USERNAME" type="string" default="root">
+  The database username.
+</ParamField>
+
+<ParamField path="DB_PASSWORD" type="string">
+  The database password.
+</ParamField>
+
+## Session Configuration
+
+<ParamField path="SESSION_DRIVER" type="string" default="database" required>
+  Where session data should be stored. Options include `file`, `cookie`, `database`, `memcached`, `redis`, or `array`.
+  
+  ```bash
+  SESSION_DRIVER=database
+  ```
+</ParamField>
+
+<ParamField path="SESSION_LIFETIME" type="integer" default="120">
+  The number of minutes that sessions should remain valid.
+  
+  ```bash
+  SESSION_LIFETIME=120
+  ```
+</ParamField>
+
+<ParamField path="SESSION_ENCRYPT" type="boolean" default="false">
+  Whether session data should be encrypted.
+</ParamField>
+
+<ParamField path="SESSION_PATH" type="string" default="/">
+  The session cookie path.
+</ParamField>
+
+<ParamField path="SESSION_DOMAIN" type="string">
+  The session cookie domain.
+</ParamField>
+
+## Cache & Queue
+
+<ParamField path="CACHE_STORE" type="string" default="database">
+  The default cache driver. Options include `apc`, `array`, `database`, `file`, `memcached`, `redis`, or `dynamodb`.
+  
+  ```bash
+  CACHE_STORE=database
+  ```
+</ParamField>
+
+<ParamField path="CACHE_PREFIX" type="string">
+  A prefix for cache keys to avoid collisions.
+</ParamField>
+
+<ParamField path="QUEUE_CONNECTION" type="string" default="database">
+  The queue driver for background jobs. Options include `sync`, `database`, `beanstalkd`, `sqs`, or `redis`.
+  
+  ```bash
+  QUEUE_CONNECTION=database
+  ```
+</ParamField>
+
+## Redis Configuration
+
+<ParamField path="REDIS_CLIENT" type="string" default="phpredis">
+  The Redis client to use (`phpredis` or `predis`).
+</ParamField>
+
+<ParamField path="REDIS_HOST" type="string" default="127.0.0.1">
+  The Redis server hostname.
+</ParamField>
+
+<ParamField path="REDIS_PASSWORD" type="string">
+  The Redis server password.
+</ParamField>
+
+<ParamField path="REDIS_PORT" type="integer" default="6379">
+  The Redis server port.
+</ParamField>
+
+## Mail Configuration
+
+<ParamField path="MAIL_MAILER" type="string" default="mailtrap" required>
+  The mail driver to use. Cashify uses Mailtrap by default. Options include `smtp`, `sendmail`, `mailgun`, `ses`, `postmark`, `log`, or `array`.
+  
+  ```bash
+  MAIL_MAILER=mailtrap
+  ```
+</ParamField>
+
+### Mailtrap Configuration
+
+<ParamField path="MAILTRAP_HOST" type="string" default="send.api.mailtrap.io">
+  The Mailtrap API host.
+</ParamField>
+
+<ParamField path="MAILTRAP_API_KEY" type="string" required>
+  Your Mailtrap API key for sending emails.
+  
+  ```bash
+  MAILTRAP_API_KEY=YOUR_API_KEY_HERE
+  ```
+</ParamField>
+
+### SMTP Configuration
+
+When using SMTP instead of Mailtrap:
+
+<ParamField path="MAIL_HOST" type="string" default="127.0.0.1">
+  The SMTP server hostname.
+</ParamField>
+
+<ParamField path="MAIL_PORT" type="integer" default="2525">
+  The SMTP server port.
+</ParamField>
+
+<ParamField path="MAIL_USERNAME" type="string">
+  The SMTP username.
+</ParamField>
+
+<ParamField path="MAIL_PASSWORD" type="string">
+  The SMTP password.
+</ParamField>
+
+<ParamField path="MAIL_ENCRYPTION" type="string">
+  The SMTP encryption method (`tls` or `ssl`).
+</ParamField>
+
+### Mail Identity
+
+<ParamField path="MAIL_FROM_ADDRESS" type="string" default="noreply@cashify.space" required>
+  The default "from" email address for outgoing emails.
+  
+  ```bash
+  MAIL_FROM_ADDRESS=noreply@cashify.space
+  ```
+</ParamField>
+
+<ParamField path="MAIL_FROM_NAME" type="string" default="${APP_NAME}">
+  The default "from" name for outgoing emails.
+  
+  ```bash
+  MAIL_FROM_NAME="${APP_NAME}"
+  ```
+</ParamField>
+
+## OAuth & Third-Party Services
+
+### GitHub OAuth
+
+<ParamField path="GITHUB_CLIENT_ID" type="string" required>
+  Your GitHub OAuth application's client ID.
+  
+  ```bash
+  GITHUB_CLIENT_ID=your_github_client_id
+  ```
+  
+  <Note>
+  Register a GitHub OAuth app at [GitHub Developer Settings](https://github.com/settings/developers) to obtain credentials.
+  </Note>
+</ParamField>
+
+<ParamField path="GITHUB_CLIENT_SECRET" type="string" required>
+  Your GitHub OAuth application's client secret.
+  
+  <Warning>
+  Keep this secret secure and never commit it to version control.
+  </Warning>
+</ParamField>
+
+<ParamField path="GITHUB_REDIRECT" type="string" required>
+  The callback URL for GitHub OAuth authentication.
+  
+  ```bash
+  GITHUB_REDIRECT=https://yourdomain.com/auth/github/callback
+  ```
+</ParamField>
+
+### Google OAuth (Optional)
+
+<ParamField path="GOOGLE_CLIENT_ID" type="string">
+  Your Google OAuth application's client ID (if using Google login).
+</ParamField>
+
+<ParamField path="GOOGLE_CLIENT_SECRET" type="string">
+  Your Google OAuth application's client secret.
+</ParamField>
+
+<ParamField path="GOOGLE_REDIRECT" type="string">
+  The callback URL for Google OAuth authentication.
+</ParamField>
+
+### Cloudflare Turnstile
+
+Cashify uses Cloudflare Turnstile for CAPTCHA protection on registration:
+
+<ParamField path="TURNSTILE_SITE_KEY" type="string" required>
+  Your Cloudflare Turnstile site key.
+  
+  ```bash
+  TURNSTILE_SITE_KEY=your_site_key
+  ```
+</ParamField>
+
+<ParamField path="TURNSTILE_SECRET_KEY" type="string" required>
+  Your Cloudflare Turnstile secret key.
+  
+  ```bash
+  TURNSTILE_SECRET_KEY=your_secret_key
+  ```
+  
+  <Note>
+  Get Turnstile keys from the [Cloudflare Dashboard](https://dash.cloudflare.com/) under "Turnstile".
+  </Note>
+</ParamField>
+
+## AWS Configuration (Optional)
+
+<ParamField path="AWS_ACCESS_KEY_ID" type="string">
+  Your AWS access key ID (required for S3 storage or SES email).
+</ParamField>
+
+<ParamField path="AWS_SECRET_ACCESS_KEY" type="string">
+  Your AWS secret access key.
+</ParamField>
+
+<ParamField path="AWS_DEFAULT_REGION" type="string" default="us-east-1">
+  The AWS region to use.
+</ParamField>
+
+<ParamField path="AWS_BUCKET" type="string">
+  The S3 bucket name for file storage.
+</ParamField>
+
+<ParamField path="AWS_USE_PATH_STYLE_ENDPOINT" type="boolean" default="false">
+  Whether to use path-style endpoints for S3.
+</ParamField>
+
+## Storage & Broadcasting
+
+<ParamField path="FILESYSTEM_DISK" type="string" default="local">
+  The default filesystem disk for file storage. Options include `local`, `public`, or `s3`.
+  
+  ```bash
+  FILESYSTEM_DISK=local
+  ```
+</ParamField>
+
+<ParamField path="BROADCAST_CONNECTION" type="string" default="log">
+  The broadcast driver for real-time events. Options include `log`, `pusher`, `redis`, or `null`.
+</ParamField>
+
+## Logging
+
+<ParamField path="LOG_CHANNEL" type="string" default="stack">
+  The default log channel. Options include `stack`, `single`, `daily`, `slack`, `syslog`, or `errorlog`.
+  
+  ```bash
+  LOG_CHANNEL=stack
+  ```
+</ParamField>
+
+<ParamField path="LOG_STACK" type="string" default="single">
+  The log channels to include in the stack.
+</ParamField>
+
+<ParamField path="LOG_DEPRECATIONS_CHANNEL" type="string">
+  The channel for logging deprecation warnings.
+</ParamField>
+
+<ParamField path="LOG_LEVEL" type="string" default="debug">
+  The minimum log level to record. Options include `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert`, or `emergency`.
+</ParamField>
+
+## Maintenance Mode
+
+<ParamField path="APP_MAINTENANCE_DRIVER" type="string" default="file">
+  The driver for storing maintenance mode status. Options are `file` or `cache`.
+  
+  ```bash
+  APP_MAINTENANCE_DRIVER=file
+  ```
+</ParamField>
+
+<ParamField path="APP_MAINTENANCE_STORE" type="string" default="database">
+  The cache store to use when the maintenance driver is set to `cache`.
+</ParamField>
+
+## Frontend Configuration
+
+<ParamField path="VITE_APP_NAME" type="string" default="${APP_NAME}">
+  The application name exposed to Vite for use in frontend assets.
+  
+  ```bash
+  VITE_APP_NAME="${APP_NAME}"
+  ```
+</ParamField>
+
+## Example Configuration
+
+Here's a complete example `.env` file for a production environment:
+
+```bash .env
+APP_NAME=Cashify
+APP_ENV=production
+APP_KEY=base64:your-generated-key-here
+APP_DEBUG=false
+APP_TIMEZONE=UTC
+APP_URL=https://cashify.space
+
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+
+BCRYPT_ROUNDS=12
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=cashify
+DB_USERNAME=cashify_user
+DB_PASSWORD=secure_password_here
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+
+CACHE_STORE=redis
+QUEUE_CONNECTION=database
+
+REDIS_CLIENT=phpredis
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
+REDIS_PORT=6379
+
+MAIL_MAILER=mailtrap
+MAILTRAP_HOST=send.api.mailtrap.io
+MAILTRAP_API_KEY=your_mailtrap_api_key
+MAIL_FROM_ADDRESS=noreply@cashify.space
+MAIL_FROM_NAME="${APP_NAME}"
+
+GITHUB_CLIENT_ID=your_github_client_id
+GITHUB_CLIENT_SECRET=your_github_client_secret
+GITHUB_REDIRECT=https://cashify.space/auth/github/callback
+
+TURNSTILE_SITE_KEY=your_turnstile_site_key
+TURNSTILE_SECRET_KEY=your_turnstile_secret_key
+
+LOG_CHANNEL=stack
+LOG_LEVEL=error
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/configuration/authentication">
+    Configure Laravel Breeze and OAuth providers
+  </Card>
+  <Card title="Localization" icon="language" href="/configuration/localization">
+    Set up multi-language support
+  </Card>
+</CardGroup>

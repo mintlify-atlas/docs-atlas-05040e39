@@ -1,0 +1,166 @@
+---
+title: 'User'
+description: 'User model representing authenticated users in Cashify'
+---
+
+## Overview
+
+The User model extends Laravel's Authenticatable class and implements email verification. It represents users who can manage their accounts, categories, transactions, and track their net worth.
+
+## Properties
+
+<ResponseField name="id" type="integer" required>
+  Unique identifier for the user
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  The user's display name
+</ResponseField>
+
+<ResponseField name="email" type="string" required>
+  The user's email address (must be unique)
+</ResponseField>
+
+<ResponseField name="email_verified_at" type="datetime">
+  Timestamp when the email was verified
+</ResponseField>
+
+<ResponseField name="password" type="string">
+  Hashed password (nullable for social authentication users)
+</ResponseField>
+
+<ResponseField name="remember_token" type="string">
+  Token for "remember me" functionality (hidden from serialization)
+</ResponseField>
+
+<ResponseField name="provider" type="string">
+  OAuth provider name (e.g., 'google', 'github') for social authentication
+</ResponseField>
+
+<ResponseField name="provider_id" type="string">
+  Unique identifier from the OAuth provider
+</ResponseField>
+
+<ResponseField name="created_at" type="timestamp">
+  When the user was created
+</ResponseField>
+
+<ResponseField name="updated_at" type="timestamp">
+  When the user was last updated
+</ResponseField>
+
+## Fillable Attributes
+
+The following attributes can be mass-assigned:
+
+- `name`
+- `email`
+- `password`
+- `provider`
+- `provider_id`
+
+## Hidden Attributes
+
+These attributes are hidden from serialization for security:
+
+- `password`
+- `remember_token`
+
+## Relationships
+
+### accounts()
+
+Returns all accounts belonging to the user.
+
+**Type:** HasMany
+
+**Returns:** `Illuminate\Database\Eloquent\Relations\HasMany`
+
+```php
+$user->accounts; // Collection of Account models
+```
+
+### categories()
+
+Returns all categories created by the user.
+
+**Type:** HasMany
+
+**Returns:** `Illuminate\Database\Eloquent\Relations\HasMany`
+
+```php
+$user->categories; // Collection of Category models
+```
+
+### transactions()
+
+Returns all transactions belonging to the user.
+
+**Type:** HasMany
+
+**Returns:** `Illuminate\Database\Eloquent\Relations\HasMany`
+
+```php
+$user->transactions; // Collection of Transaction models
+```
+
+### netWorth()
+
+Returns all net worth records for the user.
+
+**Type:** HasMany
+
+**Returns:** `Illuminate\Database\Eloquent\Relations\HasMany`
+
+```php
+$user->netWorth; // Collection of NetWorth models
+```
+
+## Methods
+
+### isSocialiteUser()
+
+Determines if the user authenticated via a social provider (OAuth).
+
+**Returns:** `boolean`
+
+**Description:** Returns `true` if the user has no password set, indicating they use social authentication.
+
+```php
+if ($user->isSocialiteUser()) {
+    // User authenticated via OAuth provider
+}
+```
+
+## Traits
+
+- `HasFactory` - Enables model factories for testing
+- `Notifiable` - Adds notification capabilities
+
+## Interfaces
+
+- `MustVerifyEmail` - Requires email verification for authentication
+
+## Example Usage
+
+```php
+use App\Models\User;
+
+// Create a new user
+$user = User::create([
+    'name' => 'John Doe',
+    'email' => 'john@example.com',
+    'password' => bcrypt('secret'),
+]);
+
+// Access user's accounts
+$accounts = $user->accounts;
+
+// Get user's transactions
+$transactions = $user->transactions()->latest()->get();
+
+// Check if social auth user
+if ($user->isSocialiteUser()) {
+    echo "User signed in with {$user->provider}";
+}
+```

@@ -1,0 +1,597 @@
+---
+title: Categories
+description: Customize your transaction categories with custom icons, colors, and types for better financial organization
+icon: tags
+---
+
+Categories are the organizational backbone of Cashify. They help you classify transactions into meaningful groups like "Groceries", "Salary", "Entertainment", etc., enabling powerful insights into your spending and earning patterns.
+
+## Overview
+
+<CardGroup cols={3}>
+  <Card title="Custom Icons" icon="icons">
+    Choose from hundreds of icons to visually represent each category
+  </Card>
+  <Card title="Color Coding" icon="palette">
+    Assign colors for quick visual identification
+  </Card>
+  <Card title="Type-Based" icon="split">
+    Separate categories for income and expenses
+  </Card>
+</CardGroup>
+
+## Category Types
+
+Cashify supports several category types:
+
+<Tabs>
+  <Tab title="Income">
+    Categories for money coming into your accounts:
+    
+    **Common Examples:**
+    - Salary
+    - Freelance Income
+    - Investments
+    - Gifts Received
+    - Refunds
+    - Side Hustle
+    
+    <Info>
+      Income categories appear with a green up arrow indicator throughout the app.
+    </Info>
+  </Tab>
+  
+  <Tab title="Expense">
+    Categories for money going out of your accounts:
+    
+    **Common Examples:**
+    - Groceries
+    - Rent/Mortgage
+    - Utilities
+    - Transportation
+    - Entertainment
+    - Healthcare
+    - Shopping
+    - Dining Out
+    
+    <Warning>
+      Expense categories appear with a red down arrow indicator and are used in the "Spending by Category" chart.
+    </Warning>
+  </Tab>
+  
+  <Tab title="Special Types">
+    ### System Categories
+    
+    Cashify uses special categories for specific purposes:
+    
+    **Transfer**
+    - Used when moving money between accounts
+    - Doesn't affect income or expense totals
+    - Automatically applied during account transfers
+    
+    **Correction**
+    - Used for balance adjustments
+    - Applied when setting initial account balances
+    - Created when editing account balances
+    - Maintains audit trail of all balance changes
+    
+    <Note>
+      System categories are created automatically and cannot be deleted or modified.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Creating a Category
+
+<Steps>
+  <Step title="Navigate to Category Creation">
+    Go to the Categories page and click **+ Category**, or visit `/categories/create`
+  </Step>
+  
+  <Step title="Choose Category Icon">
+    Click the placeholder image to open the icon selector modal.
+    
+    ### Icon Selection Features
+    
+    - **Search functionality** - Type to filter icons in real-time
+    - **Visual grid** - Browse hundreds of icon options
+    - **Live preview** - See how the icon looks before selecting
+    
+    ```php
+    // Icons are stored as PNG files in public/images/categories/
+    $icons = File::files(public_path("images/categories"));
+    ```
+    
+    Available icons include:
+    - 3d-printer
+    - air-hockey
+    - anchor
+    - apple
+    - atm-machine
+    - balloons
+    - And hundreds more...
+    
+    <Tip>
+      Use the search bar to quickly find relevant icons. For example, search "food" to find food-related icons.
+    </Tip>
+  </Step>
+  
+  <Step title="Enter Category Name">
+    Type a descriptive name for the category (e.g., "Groceries", "Monthly Salary", "Gas").
+    
+    <AccordionGroup>
+      <Accordion title="Naming Best Practices">
+        - **Be specific**: "Grocery Shopping" is better than "Food"
+        - **Use consistent naming**: Decide on a style and stick to it
+        - **Avoid duplicates**: Check existing categories before creating new ones
+        - **Keep it short**: Long names may be truncated in some views
+      </Accordion>
+    </AccordionGroup>
+  </Step>
+  
+  <Step title="Select Category Type">
+    Choose between **Expense** and **Income** using the radio buttons.
+    
+    <Warning>
+      Once created, the category type determines how transactions using this category affect your accounts. Choose carefully!
+    </Warning>
+  </Step>
+  
+  <Step title="Pick a Color">
+    Select a color from the palette to visually distinguish this category.
+    
+    ### Color System
+    
+    Categories use shade 200 (lighter than accounts which use shade 300):
+    
+    ```php
+    public $shade = 200;
+    ```
+    
+    Colors are displayed:
+    - On the category card
+    - Next to transactions in lists
+    - In charts and visualizations
+    - In category selection interfaces
+    
+    <Tip>
+      Use consistent color schemes - for example, all food-related categories in shades of green, entertainment in purple, etc.
+    </Tip>
+  </Step>
+  
+  <Step title="Save the Category">
+    Click **Add Category** to create it. You'll be redirected to the categories page with your new category visible in the appropriate tab (Income or Expense).
+  </Step>
+</Steps>
+
+## Viewing Categories
+
+The categories index page (`/categories`) displays your categories organized by type.
+
+### Tabbed Interface
+
+Categories are separated into two tabs:
+
+<Tabs>
+  <Tab title="Expense Categories">
+    The default tab showing all expense categories.
+    
+    Features:
+    - Search bar to filter categories by name
+    - Grid layout of category cards
+    - Transaction count for each category
+    - Quick actions (Edit, Delete)
+  </Tab>
+  
+  <Tab title="Income Categories">
+    Second tab showing all income categories.
+    
+    Same features as expense tab but filtered to income type only.
+  </Tab>
+</Tabs>
+
+### Category Card Display
+
+Each category card shows:
+
+- **Icon** - Visual representation of the category
+- **Name** - Category title
+- **Color indicator** - Small circular badge in the category's color
+- **Transaction count** - Number of transactions using this category
+- **Action buttons** - Edit and Delete options
+
+### Search Functionality
+
+Both tabs include a search feature:
+
+```html
+<x-forms.input 
+    placeholder="Search your categories..."
+    hx-post="{{ route('categories.searchCategories', 'expense') }}"
+    hx-trigger="input changed delay:300ms, search"
+    hx-target="#expense-list"/>
+```
+
+<Note>
+  Search uses HTMX with a 300ms delay to avoid excessive server requests while typing.
+</Note>
+
+## Editing Categories
+
+Click the **Edit** button on any category to modify its details.
+
+### What You Can Change
+
+<Tabs>
+  <Tab title="Name">
+    Update the category name at any time. This affects how the category appears throughout the app.
+  </Tab>
+  
+  <Tab title="Icon">
+    Change the icon by clicking on it and selecting a new one from the icon picker modal.
+    
+    <Info>
+      Icon changes are reflected immediately in all transactions using this category.
+    </Info>
+  </Tab>
+  
+  <Tab title="Color">
+    Select a different color from the palette. The new color applies to:
+    - The category card
+    - All transactions using this category
+    - Charts and visualizations
+  </Tab>
+  
+  <Tab title="Type">
+    Change between Income and Expense types.
+    
+    <Warning>
+      Changing the type can have significant effects:
+      - Existing transactions will change from income to expense (or vice versa)
+      - This affects account balances and net worth calculations
+      - The category moves to the other tab
+    </Warning>
+    
+    ### Type Change Behavior
+    
+    ```php
+    if ($oldType !== $category->type) {
+        $urlParams = $category->type === 'income' ? ['tab' => '2'] : [];
+        
+        return HtmxResponse::addFragment('categories.show', 'panel', ['category' => $category])
+            ->location(route('categories.index', $urlParams))
+            ->retarget('#'.$category->type.'-list')
+            ->reswap('afterbegin');
+    }
+    ```
+    
+    The category smoothly transitions to the appropriate tab using HTMX.
+  </Tab>
+</Tabs>
+
+### HTMX-Powered Editing
+
+Category editing uses HTMX for a seamless experience:
+
+```php
+if ($request->isHtmxRequest()) {
+    return HtmxResponse::addFragment('categories.edit', 'form', $data);
+}
+```
+
+This means:
+- No page reloads when opening the edit form
+- Instant updates when saving changes
+- Smooth transitions between view and edit modes
+
+## Deleting Categories
+
+<Warning>
+  Be cautious when deleting categories! Consider the following:
+  
+  - You cannot delete categories that have associated transactions
+  - System categories (Transfer, Correction) cannot be deleted
+  - Deletion is permanent and cannot be undone
+</Warning>
+
+### Deletion Process
+
+<Steps>
+  <Step title="Click Delete Button">
+    The delete button appears on each category card.
+  </Step>
+  
+  <Step title="Confirm Deletion">
+    A confirmation modal appears to prevent accidental deletions.
+  </Step>
+  
+  <Step title="Category Removed">
+    ```php
+    $category->delete();
+    return '';
+    ```
+    
+    The category card disappears smoothly without a page reload.
+  </Step>
+</Steps>
+
+<Tip>
+  If you no longer use a category but want to keep historical data, consider creating a new category with a similar name instead of deleting the old one.
+</Tip>
+
+## Icon Management
+
+Cashify provides extensive icon customization options.
+
+### Icon Storage
+
+Icons are stored as PNG files in:
+
+```
+public/images/categories/
+```
+
+You can add custom icons by:
+1. Creating or downloading PNG icons
+2. Placing them in the `public/images/categories/` directory
+3. They'll automatically appear in the icon picker
+
+### Icon Search
+
+The icon picker includes real-time search:
+
+```html
+<x-forms.input 
+    hx-post="{{ route('categories.searchIcons') }}"
+    hx-trigger="input changed delay:300ms, search"
+    hx-target="#icon-list"/>
+```
+
+Search functionality:
+- Filters icons as you type
+- Searches icon filenames
+- Updates results in real-time
+- No page reload required
+
+<Note>
+  Icon filenames should be descriptive for better search results (e.g., "grocery-cart.png" instead of "icon1.png").
+</Note>
+
+## Color Customization
+
+Categories use the `HasColor` trait for consistent color handling.
+
+### Color Shade
+
+Categories use a lighter shade (200) compared to accounts (300):
+
+```php
+public $shade = 200;
+```
+
+This creates visual differentiation between categories and accounts throughout the interface.
+
+### Available Colors
+
+The color palette is defined in the `HasColor` trait:
+
+```php
+public static function getAvailableColors(): array
+{
+    return [
+        'red', 'orange', 'yellow', 'green', 'teal', 
+        'blue', 'indigo', 'purple', 'pink', 'gray'
+    ];
+}
+```
+
+### Color Application
+
+Colors appear in multiple contexts:
+
+<Tabs>
+  <Tab title="Category Cards">
+    ```html
+    <div class="block w-4 h-4 rounded-full {{ $category->color_class }}"></div>
+    ```
+    
+    Small circular color indicators on category cards
+  </Tab>
+  
+  <Tab title="Transaction Lists">
+    Each transaction shows its category color:
+    
+    ```html
+    <x-transactions.row
+        :category-color="$transaction->category->color_class"
+        :category-icon="$transaction->category->icon"/>
+    ```
+  </Tab>
+  
+  <Tab title="Category Selection">
+    When creating transactions, categories display with their colors:
+    
+    ```html
+    <x-forms.radio.category 
+        :color="$category->color_class"
+        :categoryColor="$category->color"
+        :image="$category->icon">
+        {{ $category->name }}
+    </x-forms.radio.category>
+    ```
+  </Tab>
+</Tabs>
+
+## Category Usage in Transactions
+
+Categories are integral to the transaction system.
+
+### Automatic Amount Handling
+
+When creating transactions, the category type determines amount sign:
+
+```php
+$category = Category::findOrFail($attributes['category_id']);
+
+if ($category->type == 'expense') {
+    $attributes['amount'] = -abs($attributes['amount']);
+}
+```
+
+- **Expense categories** - Amounts stored as negative
+- **Income categories** - Amounts stored as positive
+- **Users enter positive numbers** - System handles the sign automatically
+
+### Category Filtering
+
+In transaction creation/editing forms, categories are filtered by type:
+
+```php
+$categories = Auth::user()
+    ->categories()
+    ->where('type', $transaction->category->type)
+    ->orderBy('name', 'asc')
+    ->get();
+```
+
+This prevents users from changing an expense to an income (or vice versa) during editing.
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Create Specific Categories" icon="bullseye">
+    Instead of generic "Food", use "Groceries", "Dining Out", "Coffee Shops"
+  </Card>
+  
+  <Card title="Limit Category Count" icon="list-check">
+    Too many categories makes reporting less useful. Aim for 10-20 per type.
+  </Card>
+  
+  <Card title="Use Meaningful Icons" icon="image">
+    Choose icons that clearly represent the category purpose
+  </Card>
+  
+  <Card title="Consistent Color Schemes" icon="palette">
+    Group related categories with similar colors (all housing in blue, all food in green, etc.)
+  </Card>
+  
+  <Card title="Review Periodically" icon="calendar-check">
+    Merge or delete unused categories to keep your system clean
+  </Card>
+  
+  <Card title="Plan Before Creating" icon="map">
+    Think about reporting needs - how do you want to view your spending?
+  </Card>
+</CardGroup>
+
+## Category Organization Strategies
+
+<Tabs>
+  <Tab title="By Life Area">
+    ### Organize by Major Life Categories
+    
+    **Housing**
+    - Rent/Mortgage
+    - Utilities
+    - Home Maintenance
+    - Home Insurance
+    
+    **Transportation**
+    - Car Payment
+    - Gas
+    - Car Insurance
+    - Public Transit
+    
+    **Personal**
+    - Clothing
+    - Healthcare
+    - Fitness
+    - Personal Care
+  </Tab>
+  
+  <Tab title="By Necessity Level">
+    ### Organize by Essential vs. Discretionary
+    
+    **Essential**
+    - Groceries
+    - Rent
+    - Utilities
+    - Insurance
+    
+    **Discretionary**
+    - Entertainment
+    - Dining Out
+    - Shopping
+    - Hobbies
+  </Tab>
+  
+  <Tab title="By Payment Frequency">
+    ### Organize by How Often You Pay
+    
+    **Monthly Fixed**
+    - Rent
+    - Subscriptions
+    - Loan Payments
+    
+    **Variable/As Needed**
+    - Groceries
+    - Gas
+    - Entertainment
+  </Tab>
+</Tabs>
+
+<Info>
+  The best organization strategy depends on your personal financial goals and how you want to analyze your spending.
+</Info>
+
+## Category Analytics
+
+Categories power several analytical features:
+
+### Spending by Category Chart
+
+The dashboard displays a bar chart showing expense totals by category:
+
+```php
+// From app/Charts/SpendingChart.php
+$categories = Auth::user()->categories()->where('type', 'expense')->get();
+
+foreach ($categories as $category) {
+    $totalAmount = abs(Transaction::where('category_id', $category->id)->sum('amount'));
+    $data[] = $totalAmount;
+    $labels[] = $category->name;
+}
+```
+
+### Transaction Filtering
+
+On the transactions page, you can filter by specific categories:
+
+```php
+if ($this->request->filled('categories')) {
+    $categoryIds = $this->request->input('categories');
+    $query->whereIn('category_id', $categoryIds);
+}
+```
+
+This allows you to view all transactions for specific categories.
+
+### Category-Based Insights
+
+- **Transaction counts** - See how many transactions use each category
+- **Spending totals** - Aggregate amounts by category
+- **Trend analysis** - Compare category spending over time
+
+## Related Features
+
+<CardGroup cols={3}>
+  <Card title="Transactions" icon="receipt" href="/features/transactions">
+    Use categories to organize and filter transactions
+  </Card>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    View spending breakdowns by category
+  </Card>
+  <Card title="Accounts" icon="building-columns" href="/features/accounts">
+    Categories work with accounts to track your finances
+  </Card>
+</CardGroup>

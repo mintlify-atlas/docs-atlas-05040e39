@@ -1,0 +1,222 @@
+---
+title: Dashboard
+description: Get a comprehensive overview of your financial health with real-time charts, account summaries, and recent transactions
+icon: chart-line
+---
+
+The Dashboard is your financial command center, providing an at-a-glance view of your net worth, accounts, spending patterns, and recent transactions.
+
+## Overview
+
+When you navigate to the dashboard, you'll see:
+
+<CardGroup cols={3}>
+  <Card title="Account Cards" icon="wallet">
+    Quick overview of all your accounts with balances and transaction counts
+  </Card>
+  <Card title="Summary Metrics" icon="chart-simple">
+    Net worth, total income, and total expenses at a glance
+  </Card>
+  <Card title="Interactive Charts" icon="chart-area">
+    Visual representations of your net worth over time and spending by category
+  </Card>
+</CardGroup>
+
+## Account Summary Cards
+
+At the top of your dashboard, you'll find colorful cards representing each of your accounts:
+
+<Steps>
+  <Step title="View Account Details">
+    Each card displays:
+    - Account name with color indicator
+    - Current balance (formatted in your local currency)
+    - Total number of transactions
+  </Step>
+  
+  <Step title="Add New Account">
+    Click the **+ Account** button card to create a new account
+  </Step>
+</Steps>
+
+<Note>
+  The account cards are displayed in a responsive grid that adapts from 2 columns on mobile to 5 columns on extra-large screens.
+</Note>
+
+## Financial Summary Metrics
+
+Three key metric cards provide instant insights into your financial health:
+
+### Net Worth
+
+Displays your total net worth calculated from all account balances. This is the sum of all your assets minus liabilities.
+
+<Info>
+  Net worth is automatically updated whenever you create, update, or delete transactions or accounts.
+</Info>
+
+### Total Income
+
+Shows the sum of all income transactions across all your accounts. Income transactions are identified by categories marked as "income" type.
+
+### Total Expenses
+
+Displays the total amount spent across all expense categories. Expenses are tracked as negative amounts internally but displayed as positive values for clarity.
+
+## Net Worth Chart
+
+The interactive area chart visualizes how your net worth has changed over time.
+
+<Tabs>
+  <Tab title="Features">
+    ### Chart Capabilities
+    
+    - **Smooth gradient area chart** showing net worth trends
+    - **Interactive tooltips** displaying exact values on hover
+    - **Zoom functionality** with the toolbar
+    - **Date formatting** showing "dd MMM yyyy" format
+    
+    ### Time Range Filters
+    
+    Quick-access buttons let you view different time periods:
+    
+    | Button | Description |
+    |--------|-------------|
+    | 1W | Last 7 days |
+    | 1M | Last 30 days |
+    | 6M | Last 6 months |
+    | 1Y | Last 12 months |
+    | YTD | Year to date (from January 1st) |
+    | ALL | All time data |
+    
+    <Tip>
+      Click any time range button to instantly zoom the chart to that period. The selected button will be highlighted.
+    </Tip>
+  </Tab>
+  
+  <Tab title="Implementation">
+    The chart is powered by ApexCharts and uses data from the `NetworthChart` class:
+    
+    ```php
+    // Data is fetched and formatted in app/Charts/NetworthChart.php
+    $netWorthData = NetWorth::query()
+        ->where('user_id', auth()->id())
+        ->orderBy('created_at')
+        ->get(['net_worth', 'created_at']);
+    
+    foreach ($netWorthData as $data) {
+        $timestamp = $data->created_at->timestamp * 1000;
+        $chartData[] = [$timestamp, $data->net_worth];
+    }
+    ```
+    
+    The chart automatically updates when:
+    - Transactions are created, updated, or deleted
+    - Account balances are modified
+    - Transfers between accounts occur
+  </Tab>
+</Tabs>
+
+## Spending by Category Chart
+
+This horizontal bar chart breaks down your expenses by category, helping you identify where your money goes.
+
+### Chart Features
+
+- **Distributed color scheme** - Each category gets a unique color from a gradient palette
+- **Sorted by amount** - Categories are ordered to show your biggest spending areas
+- **Responsive design** - Adapts to screen size while maintaining readability
+- **Interactive tooltips** - Hover to see exact spending amounts
+
+<Warning>
+  Only expense categories are included in this chart. Income and transfer categories are excluded.
+</Warning>
+
+### How It Works
+
+The chart aggregates data from all transactions:
+
+```php
+// Calculated in app/Charts/SpendingChart.php
+$categories = Auth::user()->categories()->where('type', 'expense')->get();
+
+foreach ($categories as $category) {
+    $totalAmount = abs(Transaction::where('category_id', $category->id)->sum('amount'));
+    $data[] = $totalAmount;
+    $labels[] = $category->name;
+}
+```
+
+## Latest Transactions Panel
+
+The right side of the dashboard features a tabbed panel showing your most recent transactions.
+
+<Tabs>
+  <Tab title="All Transactions">
+    Shows the 5 most recent transactions across all categories, grouped by date.
+  </Tab>
+  
+  <Tab title="Expenses">
+    Displays only expense transactions with a red down arrow indicator.
+  </Tab>
+  
+  <Tab title="Income">
+    Shows only income transactions with a green up arrow indicator.
+  </Tab>
+</Tabs>
+
+### Transaction Display
+
+Each transaction row includes:
+
+- **Category icon and color** - Visual identification of the transaction type
+- **Title and details** - What the transaction was for
+- **Date** - When the transaction occurred
+- **Amount** - Transaction value in your local currency
+
+<Note>
+  Transactions are grouped by date (Today, Yesterday, or specific dates) for easier scanning.
+</Note>
+
+### Quick Actions
+
+Click any transaction to navigate to its edit page where you can:
+- Modify the amount
+- Change the category or account
+- Update the title and details
+- Delete the transaction
+
+## Real-Time Updates
+
+The dashboard uses HTMX for seamless updates:
+
+- **No page reloads** when navigating between tabs
+- **Smooth transitions** between different views
+- **Automatic chart rendering** on content load
+
+<Tip>
+  The dashboard automatically re-initializes charts after HTMX updates, ensuring everything stays functional even after dynamic content changes.
+</Tip>
+
+## Performance Considerations
+
+The dashboard is optimized for speed:
+
+- Transactions are limited to 5 per tab
+- Charts use aggregated data rather than individual records
+- Eager loading prevents N+1 query problems
+- JavaScript initialization uses event delegation to avoid memory leaks
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Manage Transactions" icon="receipt" href="/features/transactions">
+    Add, edit, or delete transactions
+  </Card>
+  <Card title="Manage Accounts" icon="building-columns" href="/features/accounts">
+    Create and manage your financial accounts
+  </Card>
+  <Card title="Customize Categories" icon="tags" href="/features/categories">
+    Set up categories with custom icons and colors
+  </Card>
+</CardGroup>

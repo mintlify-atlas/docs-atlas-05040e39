@@ -1,0 +1,459 @@
+---
+title: Accounts
+description: Manage your financial accounts and transfer funds between them with ease
+icon: building-columns
+---
+
+Accounts represent your real-world financial accounts such as bank accounts, cash, credit cards, or investment accounts. Each account tracks its balance and maintains a complete transaction history.
+
+## Overview
+
+<CardGroup cols={3}>
+  <Card title="Multiple Accounts" icon="layer-group">
+    Create unlimited accounts to track all your finances
+  </Card>
+  <Card title="Balance Tracking" icon="scale-balanced">
+    Automatic balance updates with every transaction
+  </Card>
+  <Card title="Fund Transfers" icon="arrows-left-right">
+    Move money between accounts seamlessly
+  </Card>
+</CardGroup>
+
+## Account Structure
+
+Each account contains:
+
+- **Name** - Descriptive label (e.g., "Chase Checking", "Cash Wallet")
+- **Balance** - Current account balance in your currency
+- **Color** - Visual identifier for quick recognition
+- **Transactions** - Complete history of all account activity
+
+## Creating an Account
+
+<Steps>
+  <Step title="Navigate to Account Creation">
+    Go to the Accounts page and click the **+ Account** button, or visit `/accounts/create`
+  </Step>
+  
+  <Step title="Enter Account Details">
+    Fill in the account information:
+    
+    <AccordionGroup>
+      <Accordion title="Account Name">
+        Choose a descriptive name that helps you identify the account at a glance.
+        
+        **Examples:**
+        - "Wells Fargo Checking"
+        - "Savings Account"
+        - "Cash"
+        - "Credit Card - Visa"
+        - "Investment Portfolio"
+      </Accordion>
+      
+      <Accordion title="Initial Balance">
+        Enter the current balance of the account. This can be:
+        - **Positive** - For assets (bank accounts, cash, investments)
+        - **Negative** - For liabilities (credit cards, loans)
+        - **Zero** - For new accounts
+        
+        <Info>
+          If you enter a non-zero balance, the system automatically creates a "Balance Correction" transaction to set the starting balance.
+        </Info>
+      </Accordion>
+      
+      <Accordion title="Color Selection">
+        Choose a color to visually distinguish this account. Colors are displayed as indicators throughout the app.
+        
+        Available colors are defined in the `HasColor` trait and include a variety of options for categorization.
+      </Accordion>
+    </AccordionGroup>
+  </Step>
+  
+  <Step title="Save the Account">
+    Click **Create Account** to save. The system will:
+    - Create the account record
+    - Generate a balance correction transaction if balance ≠ 0
+    - Update your net worth
+    - Show a success notification
+  </Step>
+</Steps>
+
+### Initial Balance Transaction
+
+When you create an account with a starting balance:
+
+```php
+if ($attributes['balance'] != 0) {
+    $correctionCategory = Auth::user()->categories()->where('type', 'correction')->get();
+    
+    Auth::user()->transactions()->create([
+        'category_id' => $correctionCategory->first()->id,
+        'account_id' => $account->id,
+        'title' => 'Balance Correction',
+        'amount' => $attributes['balance'],
+        'details' => __('Account :account created with balance of :balance.', [
+            'account' => $account->name,
+            'balance' => $attributes['balance'],
+        ]),
+    ]);
+}
+
+updateNetworth();
+```
+
+<Note>
+  The "correction" category is a special system category used for balance adjustments. It doesn't count as income or expense.
+</Note>
+
+## Viewing Accounts
+
+The accounts index page (`/accounts`) displays all your accounts in a clean, organized list.
+
+### Account Display
+
+Each account card shows:
+
+<Tabs>
+  <Tab title="Visual Elements">
+    - **Color indicator** - Circular badge in the account's chosen color
+    - **Account name** - Display name of the account
+    - **Balance** - Current balance formatted in local currency
+    - **Transaction count** - Number of transactions in this account
+  </Tab>
+  
+  <Tab title="Actions">
+    Three action buttons are available:
+    
+    | Action | Icon | Description |
+    |--------|------|-------------|
+    | Transfer Balance | `compare_arrows` | Move funds to another account |
+    | Edit | `edit` | Modify account details |
+    | Delete | `delete` | Remove the account (with confirmation) |
+    
+    <Warning>
+      The delete button is displayed in red to indicate it's a destructive action.
+    </Warning>
+  </Tab>
+</Tabs>
+
+### Responsive Design
+
+Account actions adapt to screen size:
+
+- **Desktop (XL screens)** - Action buttons displayed inline next to the account details
+- **Mobile/Tablet** - Actions hidden in a dropdown menu (three-dot icon) to save space
+
+## Editing an Account
+
+Click the **Edit** button on any account to modify its details.
+
+<Steps>
+  <Step title="Open Edit Form">
+    The edit form appears using HTMX, replacing the account card without a page reload:
+    
+    ```php
+    return HtmxResponse::addFragment('accounts.edit', 'form', [
+        'account' => $account,
+        'availableColors' => $this->availableColors,
+        'selectedColor' => $account->color,
+    ]);
+    ```
+  </Step>
+  
+  <Step title="Modify Account Information">
+    You can change:
+    - Account name
+    - Account color
+    - Account balance
+  </Step>
+  
+  <Step title="Balance Adjustments">
+    If you change the balance, a balance correction transaction is automatically created:
+    
+    ```php
+    if ($attributes['balance'] != $account->balance) {
+        Auth::user()->transactions()->create([
+            'category_id' => $correctionCategory->first()->id,
+            'account_id' => $account->id,
+            'title' => 'Balance Correction',
+            'amount' => $attributes['balance'] - $account->balance,
+            'details' => __('Account: :account - Old Balance: :old_balance, New Balance: :new_balance.', [
+                'account' => $account->name,
+                'old_balance' => $account->balance,
+                'new_balance' => $attributes['balance'],
+            ]),
+        ]);
+    }
+    ```
+    
+    <Info>
+      This maintains a complete audit trail of all balance changes.
+    </Info>
+  </Step>
+  
+  <Step title="Save Changes">
+    Click **Update Account**. The form is submitted via HTMX and the updated account card appears seamlessly.
+  </Step>
+</Steps>
+
+## Transferring Funds Between Accounts
+
+One of Cashify's most powerful features is the ability to transfer money between accounts while maintaining accurate records.
+
+### How to Transfer
+
+<Steps>
+  <Step title="Initiate Transfer">
+    Click the **Transfer Balance** button on the source account (the account you're transferring FROM).
+  </Step>
+  
+  <Step title="Select Destination Account">
+    Choose which account will receive the funds from a dropdown of your other accounts.
+    
+    <Note>
+      The source account is automatically excluded from the destination account list to prevent transferring to the same account.
+    </Note>
+  </Step>
+  
+  <Step title="Enter Amount">
+    Specify how much to transfer. The amount must be:
+    - Greater than 0.01
+    - Numeric only
+    
+    ```php
+    $validator = Validator::make($request->all(), [
+        'to_account' => 'required|exists:accounts,id',
+        'amount' => 'required|numeric|min:0.01',
+    ]);
+    ```
+  </Step>
+  
+  <Step title="Complete Transfer">
+    Click **Transfer**. The system processes the transfer in several steps.
+  </Step>
+</Steps>
+
+### What Happens During a Transfer
+
+The transfer creates two transactions - one for each account:
+
+<Tabs>
+  <Tab title="Transaction Creation">
+    ```php
+    // Transfer OUT (from source account)
+    Auth::user()->transactions()->create([
+        'category_id' => $transferCategory->first()->id,
+        'account_id' => $fromAccount->id,
+        'title' => $fromAccount->name.' Transfer Out',
+        'amount' => -$amount,
+        'details' => __('Account: :account - Old Balance: :old_balance, New Balance: :new_balance.', [
+            'account' => $fromAccount->name,
+            'old_balance' => $fromAccount->balance,
+            'new_balance' => $fromAccount->balance - $amount,
+        ]),
+    ]);
+    
+    // Transfer IN (to destination account)
+    Auth::user()->transactions()->create([
+        'category_id' => $transferCategory->first()->id,
+        'account_id' => $toAccount->id,
+        'title' => $toAccount->name.' Transfer In',
+        'amount' => $amount,
+        'details' => __('Account: :account - Old Balance: :old_balance, New Balance: :new_balance.', [
+            'account' => $toAccount->name,
+            'old_balance' => $toAccount->balance,
+            'new_balance' => $toAccount->balance + $amount,
+        ]),
+    ]);
+    ```
+  </Tab>
+  
+  <Tab title="Balance Updates">
+    Both account balances are updated atomically:
+    
+    ```php
+    $fromAccount->update(['balance' => $fromAccount->balance - $amount]);
+    $toAccount->update(['balance' => $toAccount->balance + $amount]);
+    ```
+    
+    <Info>
+      Transfers don't affect your net worth since money is just moving between your accounts, not entering or leaving your total wealth.
+    </Info>
+  </Tab>
+</Tabs>
+
+### Transfer Category
+
+Transfers use a special "transfer" category that:
+- Doesn't count as income or expense
+- Appears in transaction lists with clear "Transfer In"/"Transfer Out" labels
+- Maintains detailed records with old and new balance information
+
+<Tip>
+  You can view all transfer transactions in your transaction history to audit money movements between accounts.
+</Tip>
+
+## Deleting an Account
+
+Deleting an account is a permanent action that requires confirmation.
+
+<Warning>
+  When you delete an account:
+  - The account is permanently removed
+  - **All associated transactions are also deleted**
+  - Your net worth is recalculated
+  - This action cannot be undone
+</Warning>
+
+### Deletion Flow
+
+<Steps>
+  <Step title="Click Delete Button">
+    A confirmation modal appears warning you about the consequences.
+  </Step>
+  
+  <Step title="Confirm Deletion">
+    The modal states:
+    
+    > "Once your account is deleted, all of its resources and data will be permanently deleted including all related transactions."
+  </Step>
+  
+  <Step title="Account Removed">
+    After confirmation:
+    ```php
+    $account->delete();
+    updateNetworth();
+    ```
+    
+    The account and its transactions are removed from the database, and your dashboard updates accordingly.
+  </Step>
+</Steps>
+
+<Note>
+  The deletion uses HTMX for a smooth experience - the account card disappears without a full page reload.
+</Note>
+
+## Account Colors
+
+Colors help you quickly identify accounts throughout the application.
+
+### Available Colors
+
+Accounts use the `HasColor` trait which provides a palette of colors. Each color can be displayed at different shades (the default is shade 300 for accounts).
+
+### Color Usage
+
+Colors appear in:
+- Account cards on the dashboard
+- Account selection dropdowns when creating transactions
+- Transaction lists (showing which account was used)
+- Transfer interfaces
+
+<Tabs>
+  <Tab title="Visual Example">
+    On the dashboard, accounts display as:
+    ```html
+    <div class="block w-4 h-4 rounded-full {{ $account->color_class }}"></div>
+    ```
+    
+    This creates a small circular color indicator next to the account name.
+  </Tab>
+  
+  <Tab title="Implementation">
+    Colors are stored as simple strings (e.g., "blue", "green", "red") and converted to Tailwind CSS classes:
+    
+    ```php
+    // In the HasColor trait
+    public function getColorClassAttribute(): string
+    {
+        return "bg-{$this->color}-300";
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Net Worth Impact
+
+Accounts directly affect your net worth calculation:
+
+```php
+// Your net worth is the sum of all account balances
+$netWorth = Account::where('user_id', auth()->id())->sum('balance');
+```
+
+- **Positive balances** (assets) increase net worth
+- **Negative balances** (liabilities like credit cards) decrease net worth
+- **Transfers** don't change net worth since money stays within your accounts
+
+<Info>
+  Net worth is recalculated automatically whenever accounts are created, updated, deleted, or when transactions modify account balances.
+</Info>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Descriptive Names" icon="signature">
+    Include the bank name or account type for clarity ("Chase Checking" not "Account 1")
+  </Card>
+  
+  <Card title="Set Accurate Initial Balances" icon="balance-scale">
+    Match your real-world account balances when creating accounts for accurate tracking
+  </Card>
+  
+  <Card title="Assign Unique Colors" icon="palette">
+    Use different colors for each account to make them easy to distinguish visually
+  </Card>
+  
+  <Card title="Regular Reconciliation" icon="check-double">
+    Periodically verify your Cashify balances match your actual account balances
+  </Card>
+  
+  <Card title="Use Transfers Appropriately" icon="exchange-alt">
+    Record money movement between your accounts as transfers, not as separate income/expense transactions
+  </Card>
+  
+  <Card title="Document Corrections" icon="file-medical">
+    Use the details field in balance correction transactions to note why adjustments were made
+  </Card>
+</CardGroup>
+
+## Account Types You Can Track
+
+<Tabs>
+  <Tab title="Assets">
+    ### Accounts with Positive Balances
+    
+    - **Checking Accounts** - Your primary spending account
+    - **Savings Accounts** - Emergency funds and savings
+    - **Cash** - Physical money on hand
+    - **Investment Accounts** - Stocks, bonds, retirement accounts
+    - **Cryptocurrency Wallets** - Digital asset holdings
+  </Tab>
+  
+  <Tab title="Liabilities">
+    ### Accounts with Negative Balances
+    
+    - **Credit Cards** - Outstanding credit card debt (enter as negative)
+    - **Loans** - Personal loans, student loans, etc. (enter as negative)
+    - **Mortgages** - Home loan balances (enter as negative)
+    
+    <Tip>
+      For credit cards and loans, enter the amount you OWE as a negative number. As you pay them down, the balance increases toward zero.
+    </Tip>
+  </Tab>
+</Tabs>
+
+## Related Features
+
+<CardGroup cols={3}>
+  <Card title="Transactions" icon="receipt" href="/features/transactions">
+    Every account activity is recorded as a transaction
+  </Card>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    View all account balances and net worth at a glance
+  </Card>
+  <Card title="Categories" icon="tags" href="/features/categories">
+    Categorize transactions for better insights
+  </Card>
+</CardGroup>

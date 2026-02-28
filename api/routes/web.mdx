@@ -1,0 +1,498 @@
+---
+title: 'Web Routes'
+description: 'Main application routes for Cashify'
+---
+
+## Overview
+
+The web routes define the main application endpoints for Cashify, including dashboard, accounts, transactions, categories, and profile management. Most routes require authentication and email verification.
+
+## Public Routes
+
+### Home Page
+
+```php
+GET /
+```
+
+**Middleware:** `guest`  
+**Controller:** Closure  
+**Route Name:** `home`
+
+Displays the landing page for unauthenticated users.
+
+### Features Page
+
+```php
+GET /features
+```
+
+**Middleware:** `guest`  
+**Controller:** Closure  
+**Route Name:** `features`
+
+Displays the features page for unauthenticated users.
+
+### Privacy Policy
+
+```php
+GET /privacy-policy
+```
+
+**Middleware:** None  
+**Controller:** Closure  
+**Route Name:** `privacy-policy`
+
+Displays the privacy policy page.
+
+### Language Switcher
+
+```php
+GET /language/{locale}
+```
+
+**Middleware:** None  
+**Controller:** Closure  
+**Route Name:** `language.switch`  
+**Parameters:**
+- `locale` (string): Language code (`en` or `bg`)
+
+Switches the application language and redirects back.
+
+## Authenticated Routes
+
+All routes below require `auth` and `verified` middleware.
+
+## Dashboard
+
+### View Dashboard
+
+```php
+GET /dashboard
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `DashboardController`  
+**Route Name:** `dashboard`
+
+Displays the user's dashboard with financial overview.
+
+## Profile Management
+
+### Edit Profile
+
+```php
+GET /profile
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `ProfileController@edit`  
+**Route Name:** `profile.edit`
+
+Displays the profile edit form.
+
+### Update Profile
+
+```php
+PATCH /profile
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `ProfileController@update`  
+**Route Name:** `profile.update`
+
+Updates the user's profile information.
+
+### Delete Profile
+
+```php
+DELETE /profile
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `ProfileController@destroy`  
+**Route Name:** `profile.destroy`
+
+Deletes the user's account.
+
+## Accounts
+
+### List Accounts
+
+```php
+GET /accounts
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `AccountController@index`  
+**Route Name:** `accounts.index`
+
+Displays all accounts for the authenticated user.
+
+### Create Account Form
+
+```php
+GET /accounts/create
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `AccountController@create`  
+**Route Name:** `accounts.create`
+
+Displays the account creation form.
+
+### Store Account
+
+```php
+POST /accounts
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `AccountController@store`  
+**Route Name:** `accounts.store`
+
+Creates a new account.
+
+### View Account
+
+```php
+GET /accounts/{account}
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `AccountController@show`  
+**Route Name:** `accounts.show`  
+**Authorization:** `view` policy  
+**Parameters:**
+- `account` (integer): Account ID
+
+Displays a specific account's details.
+
+### Edit Account Form
+
+```php
+GET /accounts/{account}/edit
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `AccountController@edit`  
+**Route Name:** `accounts.edit`  
+**Authorization:** `update` policy  
+**Parameters:**
+- `account` (integer): Account ID
+
+Displays the account edit form.
+
+### Update Account
+
+```php
+PATCH /accounts/{account}
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `AccountController@update`  
+**Route Name:** `accounts.update`  
+**Authorization:** `update` policy  
+**Parameters:**
+- `account` (integer): Account ID
+
+Updates an existing account.
+
+### Transfer Form
+
+```php
+GET /accounts/{account}/transfer
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `AccountController@transfer`  
+**Route Name:** `accounts.transfer`  
+**Authorization:** `update` policy  
+**Parameters:**
+- `account` (integer): Account ID
+
+Displays the transfer form for moving funds between accounts.
+
+### Process Transfer
+
+```php
+PATCH /accounts/{account}/transfer
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `AccountController@storeTransfer`  
+**Route Name:** `accounts.storeTransfer`  
+**Authorization:** `update` policy  
+**Parameters:**
+- `account` (integer): Source account ID
+
+Processes a transfer between accounts.
+
+### Delete Account
+
+```php
+DELETE /accounts/{account}
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `AccountController@destroy`  
+**Route Name:** `accounts.destroy`  
+**Authorization:** `delete` policy  
+**Parameters:**
+- `account` (integer): Account ID
+
+Deletes an account.
+
+## Categories
+
+### List Categories
+
+```php
+GET /categories
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `CategoryController@index`  
+**Route Name:** `categories.index`
+
+Displays all categories for the authenticated user.
+
+### Create Category Form
+
+```php
+GET /categories/create
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `CategoryController@create`  
+**Route Name:** `categories.create`
+
+Displays the category creation form.
+
+### Store Category
+
+```php
+POST /categories
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `CategoryController@store`  
+**Route Name:** `categories.store`
+
+Creates a new category.
+
+### View Category
+
+```php
+GET /categories/{category}
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `CategoryController@show`  
+**Route Name:** `categories.show`  
+**Authorization:** `view` policy  
+**Parameters:**
+- `category` (integer): Category ID
+
+Displays a specific category's details.
+
+### Edit Category Form
+
+```php
+GET /categories/{category}/edit
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `CategoryController@edit`  
+**Route Name:** `categories.edit`  
+**Authorization:** `update` policy  
+**Parameters:**
+- `category` (integer): Category ID
+
+Displays the category edit form.
+
+### Update Category
+
+```php
+PATCH /categories/{category}
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `CategoryController@update`  
+**Route Name:** `categories.update`  
+**Authorization:** `update` policy  
+**Parameters:**
+- `category` (integer): Category ID
+
+Updates an existing category.
+
+### Delete Category
+
+```php
+DELETE /categories/{category}
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `CategoryController@destroy`  
+**Route Name:** `categories.destroy`  
+**Authorization:** `delete` policy  
+**Parameters:**
+- `category` (integer): Category ID
+
+Deletes a category.
+
+## Transactions
+
+### List Transactions
+
+```php
+GET /transactions
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `TransactionController@index`  
+**Route Name:** `transactions.index`
+
+Displays all transactions for the authenticated user.
+
+### Create Transaction Form
+
+```php
+GET /transactions/create
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `TransactionController@create`  
+**Route Name:** `transactions.create`
+
+Displays the transaction creation form.
+
+### Store Transaction
+
+```php
+POST /transactions
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `TransactionController@store`  
+**Route Name:** `transactions.store`
+
+Creates a new transaction.
+
+### Edit Transaction Form
+
+```php
+GET /transactions/{transaction}/edit
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `TransactionController@edit`  
+**Route Name:** `transactions.edit`  
+**Authorization:** `update` policy  
+**Parameters:**
+- `transaction` (integer): Transaction ID
+
+Displays the transaction edit form.
+
+### Update Transaction
+
+```php
+PATCH /transactions/{transaction}
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `TransactionController@update`  
+**Route Name:** `transactions.update`  
+**Authorization:** `update` policy  
+**Parameters:**
+- `transaction` (integer): Transaction ID
+
+Updates an existing transaction.
+
+### Delete Transaction
+
+```php
+DELETE /transactions/{transaction}
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `TransactionController@destroy`  
+**Route Name:** `transactions.destroy`  
+**Authorization:** `delete` policy  
+**Parameters:**
+- `transaction` (integer): Transaction ID
+
+Deletes a transaction.
+
+## Search
+
+### Search Icons
+
+```php
+POST /search/icons
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `SearchController@searchIcons`  
+**Route Name:** `categories.searchIcons`
+
+Searches for icons available for categories.
+
+### Search Categories
+
+```php
+POST /search/categories/{type}
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `SearchController@searchCategories`  
+**Route Name:** `categories.searchCategories`  
+**Parameters:**
+- `type` (string): Category type to search
+
+Searches for categories by type.
+
+## Utility Routes
+
+### Cancel Operation
+
+```php
+POST /cancel
+```
+
+**Middleware:** `auth`, `verified`  
+**Controller:** `CancelController`  
+**Route Name:** `cancel`
+
+Cancels an ongoing operation and redirects to the previous page.
+
+## Placeholder Routes
+
+These routes are placeholders for future features:
+
+### Goals
+
+```php
+GET /goals
+```
+
+**Middleware:** `auth`, `verified`  
+**Route Name:** `goals`
+
+### Scheduled Transactions
+
+```php
+GET /scheduled
+```
+
+**Middleware:** `auth`, `verified`  
+**Route Name:** `scheduled`
+
+### Spending Analytics
+
+```php
+GET /spending
+```
+
+**Middleware:** `auth`, `verified`  
+**Route Name:** `spending`
